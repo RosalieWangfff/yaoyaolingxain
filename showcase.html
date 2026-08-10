@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>成品鉴赏 - 窑窑领先</title>
+  <link rel="preconnect" href="https://fonts.googleapis.cn">
+  <link rel="preconnect" href="https://fonts.gstatic.cn" crossorigin>
+  <link href="https://fonts.googleapis.cn/css2?family=Noto+Serif+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/src/index.css">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Noto Serif SC', serif;
+      background:
+        radial-gradient(ellipse at 30% 40%, rgba(218, 165, 32, 0.08) 0%, transparent 50%),
+        radial-gradient(ellipse at 70% 70%, rgba(255, 140, 66, 0.04) 0%, transparent 55%),
+        linear-gradient(180deg, #251a12 0%, #1a0e07 50%, #120706 100%);
+      color: #FFF8F0;
+      overflow: hidden;
+      height: 100vh;
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* 3D 画布 */
+    .showcase-canvas {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+    }
+
+    /* 顶部条 */
+    .showcase-header {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 32px;
+      background: linear-gradient(180deg, rgba(10,6,4,0.7) 0%, transparent 100%);
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: 1px solid rgba(218,165,32,0.3);
+      background: rgba(0,0,0,0.4);
+      color: rgba(255,248,240,0.8);
+      font-size: 13px;
+      font-family: inherit;
+      text-decoration: none;
+      transition: all 0.2s;
+      cursor: pointer;
+    }
+    .back-link:hover {
+      background: rgba(218,165,32,0.15);
+      color: #DAA520;
+    }
+
+    .header-title {
+      font-size: 14px;
+      color: rgba(218,165,32,0.6);
+      letter-spacing: 6px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 12px;
+    }
+
+    /* 左下角：作品信息卡 */
+    .info-panel {
+      position: absolute;
+      left: 32px;
+      bottom: 32px;
+      z-index: 50;
+      max-width: 420px;
+      padding: 24px 28px;
+      background: rgba(10,6,4,0.7);
+      border: 1px solid rgba(218,165,32,0.3);
+      border-radius: 12px;
+      backdrop-filter: blur(10px);
+    }
+
+    .info-rarity {
+      display: inline-block;
+      padding: 3px 12px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+    }
+    .rarity-N   { background: rgba(150,150,150,0.3); color: #aaa; }
+    .rarity-R   { background: rgba(100,149,237,0.3); color: #8AB4F8; }
+    .rarity-SR  { background: rgba(186,85,211,0.3); color: #C77ED9; }
+    .rarity-SSR { background: rgba(218,165,32,0.3); color: #DAA520; }
+    .rarity-UR  { background: rgba(255,69,0,0.3); color: #FF8060; }
+
+    .info-name {
+      font-size: 26px;
+      font-weight: 600;
+      color: #DAA520;
+      margin-bottom: 4px;
+      letter-spacing: 1px;
+    }
+    .info-subtitle {
+      font-size: 12px;
+      color: rgba(255,248,240,0.5);
+      margin-bottom: 16px;
+    }
+    .info-text {
+      font-size: 13px;
+      line-height: 1.8;
+      color: rgba(255,248,240,0.85);
+      padding-left: 12px;
+      border-left: 2px solid rgba(218,165,32,0.4);
+      margin-bottom: 12px;
+    }
+    .info-origin {
+      font-size: 11px;
+      color: rgba(218,165,32,0.7);
+    }
+
+    /* 右下角：交互提示 */
+    .hint-panel {
+      position: absolute;
+      right: 32px;
+      bottom: 32px;
+      z-index: 50;
+      padding: 14px 18px;
+      background: rgba(10,6,4,0.6);
+      border: 1px solid rgba(218,165,32,0.2);
+      border-radius: 10px;
+      font-size: 12px;
+      color: rgba(255,248,240,0.6);
+      letter-spacing: 0.5px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .hint-panel .key {
+      display: inline-block;
+      padding: 1px 8px;
+      border: 1px solid rgba(218,165,32,0.3);
+      border-radius: 4px;
+      color: #DAA520;
+      font-size: 11px;
+      margin-right: 6px;
+    }
+
+    /* 加载 / 未找到状态 */
+    .placeholder {
+      position: absolute;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      background: transparent;
+    }
+    .placeholder h2 {
+      font-size: 22px;
+      color: #DAA520;
+      margin-bottom: 12px;
+      letter-spacing: 2px;
+    }
+    .placeholder p {
+      font-size: 13px;
+      color: rgba(255,248,240,0.5);
+      margin-bottom: 24px;
+    }
+    .placeholder a {
+      display: inline-block;
+      padding: 10px 24px;
+      background: rgba(218,165,32,0.2);
+      border: 1px solid rgba(218,165,32,0.5);
+      color: #DAA520;
+      border-radius: 8px;
+      text-decoration: none;
+      font-size: 13px;
+      transition: all 0.2s;
+    }
+    .placeholder a:hover {
+      background: rgba(218,165,32,0.3);
+    }
+
+    /* 移动端 */
+    @media (max-width: 1024px) and (orientation: landscape) {
+      .showcase-header { padding: 12px 16px; }
+      .header-title { display: none; }
+      .info-panel { left: 16px; bottom: 16px; max-width: 280px; padding: 16px 20px; }
+      .info-name { font-size: 20px; }
+      .info-text { font-size: 12px; }
+      .hint-panel { right: 16px; bottom: 16px; padding: 10px 12px; font-size: 11px; }
+    }
+  </style>
+  <link rel="stylesheet" href="/src/polish.css">
+</head>
+<body>
+  <div class="orientation-warning">
+    <svg class="rotate-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+      <rect x="5" y="2" width="14" height="20" rx="2"/>
+      <path d="M10 18h4"/>
+    </svg>
+    <h2>请横屏体验</h2>
+    <p>窑窑领先 · 数字陶瓷工坊<br/>横屏可获得最佳视觉效果</p>
+  </div>
+
+  <div id="app">
+    <div class="showcase-canvas" id="showcaseCanvas"></div>
+
+    <header class="showcase-header">
+      <a class="back-link" href="/archive.html" target="_top">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+        回窑藏
+      </a>
+      <div class="header-title">成 品 鉴 赏</div>
+      <div class="header-actions">
+        <button class="back-link" id="deleteBtn" style="border-color: rgba(255,100,100,0.4); color: #FF9999;">删除</button>
+      </div>
+    </header>
+
+    <div class="info-panel" id="infoPanel" style="display: none;">
+      <span class="info-rarity" id="infoRarity"></span>
+      <div class="info-name" id="infoName"></div>
+      <div class="info-subtitle" id="infoSubtitle"></div>
+      <div class="info-text" id="infoText"></div>
+      <div class="info-origin" id="infoOrigin"></div>
+    </div>
+
+    <div class="hint-panel">
+      <div><span class="key">拖拽</span>旋转视角</div>
+      <div><span class="key">滚轮</span>缩放</div>
+    </div>
+
+    <div class="placeholder" id="placeholder">
+      <h2>正在装入...</h2>
+      <p>请稍候</p>
+    </div>
+  </div>
+
+  <script type="module" src="/src/site-chrome.ts"></script>
+  <script type="module" src="/src/showcase-main.ts"></script>
+</body>
+</html>

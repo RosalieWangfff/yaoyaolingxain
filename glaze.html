@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>上釉 - 窑窑领先</title>
+  <link rel="preconnect" href="https://fonts.googleapis.cn">
+  <link rel="preconnect" href="https://fonts.gstatic.cn" crossorigin>
+  <link href="https://fonts.googleapis.cn/css2?family=Noto+Serif+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/src/index.css">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Noto Serif SC', serif;
+      background: #1A0F0A;
+      color: #FFF8F0;
+      overflow: hidden;
+      height: 100vh;
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* 背景 */
+    .page-background {
+      position: absolute;
+      inset: 0;
+      background-image: url('https://code.coze.cn/api/sandbox/coze_coding/file/proxy?expire_time=-1&file_path=assets%2Fimage.png&nonce=44ef6c10-3479-4d31-bd9f-a43dce7b23c5&project_id=7631566792334393407&sign=cdc033cb3a251d17903660af47fd18eb4780414bbfa53c40df51b2947cb67b69');
+      background-size: cover;
+      background-position: center;
+      z-index: 1;
+    }
+
+    .page-background::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        180deg,
+        rgba(26, 15, 10, 0.5) 0%,
+        rgba(26, 15, 10, 0.3) 50%,
+        rgba(26, 15, 10, 0.4) 100%
+      );
+    }
+
+    /* 顶部导航 */
+    .page-header {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 70px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      background: linear-gradient(180deg, rgba(26, 15, 10, 0.8) 0%, transparent 100%);
+    }
+
+    .page-title {
+      color: #DAA520;
+      font-size: 24px;
+      font-weight: 600;
+      letter-spacing: 8px;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+    }
+
+    .back-btn {
+      position: absolute;
+      left: 30px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: rgba(255, 248, 240, 0.8);
+      font-size: 14px;
+      cursor: pointer;
+      transition: color 0.2s;
+      text-decoration: none;
+    }
+
+    .back-btn:hover {
+      color: #DAA520;
+    }
+
+    .back-btn svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    /* 底部导航 */
+    .page-footer {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 90px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      z-index: 100;
+      background: linear-gradient(0deg, rgba(26, 15, 10, 0.9) 0%, transparent 100%);
+    }
+
+    .btn {
+      padding: 14px 40px;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-family: inherit;
+      border: none;
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(218, 165, 32, 0.4);
+      color: rgba(255, 248, 240, 0.8);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.15);
+      border-color: #DAA520;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #DAA520 0%, #B8860B 100%);
+      color: #1A0F0A;
+      box-shadow: 0 4px 15px rgba(218, 165, 32, 0.3);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(218, 165, 32, 0.4);
+    }
+
+    /* 主内容区 */
+    .page-content {
+      position: absolute;
+      inset: 70px 0 90px 0;
+      display: flex;
+      z-index: 10;
+    }
+
+    /* ========== 左侧面板 ========== */
+    .left-panel {
+      width: 360px;
+      height: 100%;
+      padding: 16px;
+      display: flex;
+      gap: 12px;
+    }
+
+    /* 层级选择器 */
+    .band-selector-card {
+      width: 90px;
+      min-width: 90px;
+      background: rgba(30, 20, 15, 0.85);
+      border: 1px solid rgba(218, 165, 32, 0.3);
+      border-radius: 16px;
+      padding: 16px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .band-selector-title {
+      color: #DAA520;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 2px;
+      margin-bottom: 12px;
+      white-space: nowrap;
+    }
+
+    .band-selector {
+      flex: 1;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid rgba(218, 165, 32, 0.15);
+    }
+
+    .band-item {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 8px;
+      cursor: pointer;
+      transition: all 0.25s;
+      border-left: 3px solid transparent;
+      position: relative;
+      min-height: 36px;
+    }
+
+    .band-item:hover {
+      background: rgba(218, 165, 32, 0.08);
+    }
+
+    .band-item.selected {
+      background: rgba(218, 165, 32, 0.15);
+      border-left-color: #DAA520;
+    }
+
+    .band-indicator {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      flex-shrink: 0;
+      transition: all 0.2s;
+    }
+
+    .band-item.has-pattern .band-indicator {
+      border-color: rgba(218, 165, 32, 0.5);
+    }
+
+    .band-name {
+      font-size: 11px;
+      color: rgba(255, 248, 240, 0.6);
+      white-space: nowrap;
+      transition: color 0.2s;
+    }
+
+    .band-item.selected .band-name {
+      color: #DAA520;
+      font-weight: 600;
+    }
+
+    .band-item.has-pattern .band-name {
+      color: rgba(255, 248, 240, 0.9);
+    }
+
+    .band-check {
+      position: absolute;
+      right: 8px;
+      font-size: 10px;
+      color: #DAA520;
+    }
+
+    /* 纹样库面板 */
+    .pattern-library-card {
+      flex: 1;
+      background: rgba(30, 20, 15, 0.85);
+      border: 1px solid rgba(218, 165, 32, 0.3);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .panel-header {
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(218, 165, 32, 0.2);
+    }
+
+    .panel-title {
+      color: #DAA520;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 3px;
+    }
+
+    .panel-subtitle {
+      font-size: 11px;
+      color: rgba(255, 248, 240, 0.4);
+      margin-top: 4px;
+    }
+
+    /* 分类标签 */
+    /* 顶级 tab：底图 / 纹样 */
+    .layer-tabs {
+      display: flex;
+      gap: 0;
+      margin-bottom: 14px;
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(218, 165, 32, 0.25);
+      border-radius: 10px;
+      padding: 4px;
+    }
+
+    .layer-tab {
+      flex: 1;
+      padding: 8px 14px;
+      background: transparent;
+      border: none;
+      border-radius: 7px;
+      font-family: 'Noto Serif SC', serif;
+      font-size: 14px;
+      font-weight: 500;
+      letter-spacing: 4px;
+      color: rgba(255, 248, 240, 0.6);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .layer-tab:hover { color: #DAA520; }
+
+    .layer-tab.active {
+      background: linear-gradient(180deg, rgba(218, 165, 32, 0.3), rgba(218, 165, 32, 0.15));
+      color: #FFD96B;
+      box-shadow: inset 0 0 8px rgba(218, 165, 32, 0.25);
+    }
+
+    /* 底图面板容器 */
+    .base-panel {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    /* 底图面板 */
+    .base-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding-right: 6px;
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+    }
+    .base-grid::-webkit-scrollbar { width: 4px; }
+    .base-grid::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); border-radius: 2px; }
+    .base-grid::-webkit-scrollbar-thumb { background: rgba(218,165,32,0.3); border-radius: 2px; }
+
+    .base-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 8px 6px;
+      min-width: 64px;
+      background: rgba(0, 0, 0, 0.3);
+      border: 1.5px solid rgba(218, 165, 32, 0.15);
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+      flex-shrink: 0;
+    }
+
+    .base-card:hover {
+      border-color: rgba(218, 165, 32, 0.5);
+      background: rgba(218, 165, 32, 0.08);
+    }
+
+    .base-card.active {
+      border-color: #DAA520;
+      background: rgba(218, 165, 32, 0.18);
+      box-shadow: 0 0 12px rgba(218, 165, 32, 0.3);
+    }
+
+    .base-swatch {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5), 0 1px 2px rgba(255, 255, 255, 0.15);
+      margin-bottom: 6px;
+      border: 1px solid rgba(0, 0, 0, 0.3);
+    }
+
+    .base-name {
+      font-size: 12px;
+      color: rgba(255, 248, 240, 0.85);
+      letter-spacing: 1px;
+      font-weight: 500;
+    }
+
+    .base-card.active .base-name { color: #FFD96B; }
+
+    .category-tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .category-tab {
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: 11px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid transparent;
+      color: rgba(255, 248, 240, 0.6);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .category-tab:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: rgba(255, 248, 240, 0.9);
+    }
+
+    .category-tab.active {
+      background: rgba(218, 165, 32, 0.2);
+      border-color: #DAA520;
+      color: #DAA520;
+    }
+
+    /* 纹样面板容器 - 需要 flex 布局让 pattern-list 可以滚动 */
+    .pattern-panel {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    /* 纹样列表 */
+    .pattern-list {
+      flex: 1;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      padding-right: 6px;
+    }
+
+    .pattern-list::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .pattern-list::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 2px;
+    }
+
+    .pattern-list::-webkit-scrollbar-thumb {
+      background: rgba(218, 165, 32, 0.3);
+      border-radius: 2px;
+    }
+
+    .pattern-item {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pattern-item:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(218, 165, 32, 0.3);
+      transform: translateY(-1px);
+    }
+
+    .pattern-item.active {
+      background: rgba(218, 165, 32, 0.15);
+      border-color: #DAA520;
+    }
+
+    /* 纹样预览改为长方形 */
+    .pattern-preview {
+      width: 100%;
+      height: 32px;
+      border-radius: 4px;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      letter-spacing: 6px;
+    }
+
+    .pattern-name {
+      font-size: 11px;
+      color: rgba(255, 248, 240, 0.9);
+      text-align: center;
+    }
+
+    .pattern-rarity {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1px;
+    }
+
+    /* 中间陶艺预览 */
+    .pottery-preview {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    #pottery-canvas {
+      width: 100%;
+      height: 100%;
+    }
+
+    .preview-hint {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: rgba(255, 248, 240, 0.5);
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .key-hint {
+      background: rgba(255, 255, 255, 0.1);
+      padding: 2px 8px;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    /* ========== 右侧控制面板 ========== */
+    .control-panel {
+      width: 280px;
+      height: 100%;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .control-card {
+      background: rgba(30, 20, 15, 0.85);
+      border: 1px solid rgba(218, 165, 32, 0.3);
+      border-radius: 16px;
+      padding: 16px;
+    }
+
+    .control-title {
+      color: #DAA520;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 2px;
+      margin-bottom: 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(218, 165, 32, 0.2);
+    }
+
+    /* 透明度控制 */
+    .opacity-control {
+      margin-bottom: 12px;
+    }
+
+    .opacity-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .opacity-label {
+      font-size: 12px;
+      color: rgba(255, 248, 240, 0.7);
+    }
+
+    .opacity-value {
+      font-size: 13px;
+      color: #DAA520;
+      font-weight: 600;
+    }
+
+    .opacity-slider {
+      width: 100%;
+      height: 6px;
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 3px;
+      cursor: pointer;
+    }
+
+    .opacity-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      background: #DAA520;
+      border-radius: 50%;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(218, 165, 32, 0.4);
+    }
+
+    /* 当前层级状态 */
+    .current-band-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      background: rgba(218, 165, 32, 0.08);
+      border-radius: 8px;
+      margin-top: 10px;
+    }
+
+    .current-band-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      background: #DAA520;
+      flex-shrink: 0;
+    }
+
+    .current-band-text {
+      font-size: 11px;
+      color: rgba(255, 248, 240, 0.7);
+    }
+
+    .current-band-text strong {
+      color: #DAA520;
+    }
+
+    /* 纹样信息 */
+    .pattern-info-card {
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    .pattern-info-preview {
+      width: 100%;
+      height: 40px;
+      border-radius: 6px;
+      margin: 0 auto 14px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+
+    .pattern-info-name {
+      font-size: 15px;
+      color: #FFF8F0;
+      text-align: center;
+      margin-bottom: 8px;
+    }
+
+    .pattern-info-desc {
+      font-size: 12px;
+      color: rgba(255, 248, 240, 0.7);
+      text-align: center;
+      line-height: 1.6;
+      margin-bottom: 12px;
+    }
+
+    .pattern-info-origin {
+      font-size: 11px;
+      color: rgba(218, 165, 32, 0.8);
+      text-align: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .pattern-info-origin svg {
+      width: 14px;
+      height: 14px;
+    }
+
+    .no-selection {
+      text-align: center;
+      color: rgba(255, 248, 240, 0.5);
+      font-size: 13px;
+      padding: 30px 0;
+    }
+
+    /* 自定义上传 */
+    .custom-upload-area {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 16px;
+      text-align: center;
+    }
+
+    .custom-upload-area.visible {
+      display: flex;
+    }
+
+    .upload-zone {
+      width: 100%;
+      border: 2px dashed rgba(218, 165, 32, 0.4);
+      border-radius: 12px;
+      padding: 30px 16px;
+      cursor: pointer;
+      transition: all 0.3s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .upload-zone:hover {
+      border-color: #DAA520;
+      background: rgba(218, 165, 32, 0.08);
+    }
+
+    .upload-zone.drag-over {
+      border-color: #DAA520;
+      background: rgba(218, 165, 32, 0.15);
+    }
+
+    .upload-icon {
+      width: 40px;
+      height: 40px;
+      color: rgba(218, 165, 32, 0.6);
+    }
+
+    .upload-text {
+      font-size: 12px;
+      color: rgba(255, 248, 240, 0.7);
+    }
+
+    .upload-hint {
+      font-size: 10px;
+      color: rgba(255, 248, 240, 0.4);
+    }
+
+    .upload-preview {
+      margin-top: 14px;
+      display: none;
+    }
+
+    .upload-preview.visible {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .upload-preview img {
+      width: 100%;
+      height: 48px;
+      border-radius: 6px;
+      object-fit: cover;
+      border: 1px solid rgba(218, 165, 32, 0.4);
+    }
+
+    .upload-preview-name {
+      font-size: 10px;
+      color: rgba(255, 248, 240, 0.6);
+    }
+
+    .apply-custom-btn {
+      margin-top: 10px;
+      padding: 8px 20px;
+      border-radius: 8px;
+      background: rgba(218, 165, 32, 0.2);
+      border: 1px solid rgba(218, 165, 32, 0.5);
+      color: #DAA520;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+
+    .apply-custom-btn:hover {
+      background: rgba(218, 165, 32, 0.3);
+    }
+
+    /* 无纹样选项 */
+    .none-item {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 30px 16px;
+      text-align: center;
+    }
+
+    .none-item.visible {
+      display: flex;
+    }
+
+    .none-icon {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      border: 2px dashed rgba(255, 248, 240, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      color: rgba(255, 248, 240, 0.4);
+      margin-bottom: 10px;
+    }
+
+    .none-text {
+      font-size: 12px;
+      color: rgba(255, 248, 240, 0.6);
+      margin-bottom: 14px;
+      line-height: 1.6;
+    }
+
+    .clear-btn {
+      padding: 8px 22px;
+      border-radius: 8px;
+      background: rgba(255, 100, 100, 0.15);
+      border: 1px solid rgba(255, 100, 100, 0.4);
+      color: #FF9999;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+
+    .clear-btn:hover {
+      background: rgba(255, 100, 100, 0.25);
+    }
+
+    /* AIGC生成区 */
+    .aigc-section {
+      margin-top: auto;
+    }
+
+    .aigc-tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .aigc-tab {
+      flex: 1;
+      padding: 7px;
+      border-radius: 8px;
+      font-size: 11px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid transparent;
+      color: rgba(255, 248, 240, 0.6);
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+    }
+
+    .aigc-tab.active {
+      background: rgba(218, 165, 32, 0.2);
+      border-color: rgba(218, 165, 32, 0.5);
+      color: #DAA520;
+    }
+
+    .aigc-input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(218, 165, 32, 0.3);
+      background: rgba(255, 255, 255, 0.05);
+      color: #FFF8F0;
+      font-size: 12px;
+      font-family: inherit;
+      resize: none;
+    }
+
+    .aigc-input:focus {
+      outline: none;
+      border-color: #DAA520;
+    }
+
+    .aigc-input::placeholder {
+      color: rgba(255, 248, 240, 0.4);
+    }
+
+    .aigc-style-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 8px;
+    }
+
+    .style-tag {
+      padding: 3px 9px;
+      border-radius: 12px;
+      font-size: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: rgba(255, 248, 240, 0.6);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .style-tag:hover {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(218, 165, 32, 0.3);
+    }
+
+    .style-tag.active {
+      background: rgba(218, 165, 32, 0.2);
+      border-color: #DAA520;
+      color: #DAA520;
+    }
+
+    .generate-btn {
+      width: 100%;
+      margin-top: 10px;
+      padding: 9px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #DAA520 0%, #B8860B 100%);
+      border: none;
+      color: #1A0F0A;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+      font-family: inherit;
+    }
+
+    .generate-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 15px rgba(218, 165, 32, 0.4);
+    }
+
+    /* 动画 */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .band-selector-card {
+      animation: fadeIn 0.5s ease;
+    }
+
+    .pattern-library-card {
+      animation: fadeIn 0.5s ease 0.05s both;
+    }
+
+    .control-card {
+      animation: fadeIn 0.5s ease 0.1s both;
+    }
+  </style>
+  <link rel="stylesheet" href="/src/polish.css">
+</head>
+<body>
+  <div class="orientation-warning">
+    <svg class="rotate-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+      <rect x="5" y="2" width="14" height="20" rx="2"/>
+      <path d="M10 18h4"/>
+    </svg>
+    <h2>请横屏体验</h2>
+    <p>窑窑领先 · 数字陶瓷工坊<br/>横屏可获得最佳视觉效果</p>
+  </div>
+  <div id="app">
+    <!-- 背景 -->
+    <div class="page-background"></div>
+
+    <!-- 顶部导航 -->
+    <header class="page-header">
+      <a href="/" class="back-btn" target="_top">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M19 12H5M12 19l-7-7 7-7"/>
+        </svg>
+        返回
+      </a>
+      <h1 class="page-title">上釉</h1>
+    </header>
+
+    <!-- 主内容 -->
+    <main class="page-content">
+      <!-- 左侧面板：层级选择器 + 纹样库 -->
+      <div class="left-panel">
+        <!-- 层级选择器 -->
+        <div class="band-selector-card">
+          <div class="band-selector-title">装饰层</div>
+          <div class="band-selector" id="bandSelector">
+            <!-- 动态生成 -->
+          </div>
+        </div>
+
+        <!-- 纹样库 -->
+        <div class="pattern-library-card">
+          <div class="panel-header">
+            <h2 class="panel-title">釉色与纹样</h2>
+            <div class="panel-subtitle">底图 = 整体釉色 · 纹样 = 按层贴图</div>
+          </div>
+
+          <!-- 顶级 tab：底图 / 纹样 -->
+          <div class="layer-tabs">
+            <button class="layer-tab active" data-layer="pattern">纹样</button>
+            <button class="layer-tab" data-layer="base">底图</button>
+          </div>
+
+          <!-- 底图（整体釉色）面板 -->
+          <div class="base-panel" id="basePanel" style="display: none;">
+            <div class="base-grid" id="baseGrid">
+              <!-- 动态生成 -->
+            </div>
+          </div>
+
+          <!-- 纹样面板（包含朝代分类 tab + 纹样列表） -->
+          <div class="pattern-panel" id="patternPanel">
+            <div class="category-tabs">
+              <button class="category-tab active" data-category="all">全部</button>
+              <button class="category-tab" data-category="none">无</button>
+              <button class="category-tab" data-category="shangzhou">商周</button>
+              <button class="category-tab" data-category="chunqiu">春秋战国</button>
+              <button class="category-tab" data-category="qinhan">秦汉</button>
+              <button class="category-tab" data-category="weijin">魏晋南北朝</button>
+              <button class="category-tab" data-category="suitang">隋唐</button>
+              <button class="category-tab" data-category="song">宋</button>
+              <button class="category-tab" data-category="ming">明</button>
+              <button class="category-tab" data-category="qing">清</button>
+              <button class="category-tab" data-category="custom">自定义</button>
+            </div>
+
+            <div class="pattern-list" id="patternList">
+              <!-- 动态生成纹样 -->
+            </div>
+          </div>
+
+          <!-- 无纹样选项 -->
+          <div class="none-item" id="noneItem">
+            <div class="none-icon">⊘</div>
+            <div class="none-text">清除当前层级纹样<br>恢复素坯状态</div>
+            <button class="clear-btn" id="clearPatternBtn">清除该层</button>
+          </div>
+
+          <!-- 自定义上传 -->
+          <div class="custom-upload-area" id="customUploadArea">
+            <div class="upload-zone" id="uploadZone">
+              <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M12 16V4M12 4L8 8M12 4L16 8"/>
+                <path d="M20 16v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2"/>
+              </svg>
+              <div class="upload-text">点击上传或拖拽图片</div>
+              <div class="upload-hint">支持 JPG / PNG，长方形图片更佳</div>
+              <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp" style="display:none">
+            </div>
+            <div class="upload-preview" id="uploadPreview">
+              <img id="previewImg" src="" alt="预览">
+              <div class="upload-preview-name" id="previewName"></div>
+              <button class="apply-custom-btn" id="applyCustomBtn">应用到当前层级</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 中间陶艺预览 -->
+      <div class="pottery-preview">
+        <canvas id="pottery-canvas"></canvas>
+        <div class="preview-hint">
+          拖拽旋转 <span class="key-hint">鼠标</span>
+        </div>
+      </div>
+
+      <!-- 右侧控制面板 -->
+      <div class="control-panel">
+        <!-- 纹样调节 -->
+        <div class="control-card">
+          <h3 class="control-title">纹样调节</h3>
+          <div class="opacity-control">
+            <div class="opacity-header">
+              <span class="opacity-label">透明度</span>
+              <span class="opacity-value" id="opacityValue">70%</span>
+            </div>
+            <input type="range" class="opacity-slider" id="opacitySlider" min="20" max="100" value="70">
+          </div>
+          <div class="current-band-status">
+            <div class="current-band-dot"></div>
+            <div class="current-band-text">当前：<strong id="currentBandName">腹部</strong></div>
+          </div>
+        </div>
+
+        <!-- 纹样信息 -->
+        <div class="control-card pattern-info-card">
+          <h3 class="control-title">纹样信息</h3>
+          <div id="patternInfoArea">
+            <div class="no-selection">
+              <div style="color: #DAA520; font-size: 12px; margin-bottom: 8px;">当前层级：腹部</div>
+              选择纹样应用到该层级
+            </div>
+          </div>
+        </div>
+
+        <!-- AIGC生成 -->
+        <div class="control-card aigc-section">
+          <h3 class="control-title">AI纹样生成</h3>
+          <div class="aigc-tabs">
+            <button class="aigc-tab active" data-tab="style">风格</button>
+            <button class="aigc-tab" data-tab="text">描述</button>
+          </div>
+          <textarea class="aigc-input" id="aigcInput" placeholder="选择下方风格标签..." rows="2"></textarea>
+          <div class="aigc-style-tags" id="styleTags">
+            <span class="style-tag active" data-style="qinghua">元青花</span>
+            <span class="style-tag" data-style="sancai">唐三彩</span>
+            <span class="style-tag" data-style="falan">珐琅彩</span>
+            <span class="style-tag" data-style="jianhua">宋代极简</span>
+            <span class="style-tag" data-style="shanhai">山海经</span>
+            <span class="style-tag" data-style="dunhuang">赛博敦煌</span>
+          </div>
+          <button class="generate-btn" id="generateBtn">生成纹样</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- 底部导航 -->
+    <footer class="page-footer">
+      <button class="btn btn-secondary" id="cancelBtn">清除全部</button>
+      <button class="btn btn-primary" id="applyBtn" style="margin-right: 8px;">应用纹样</button>
+      <a href="/kiln.html" class="btn btn-primary" target="_top" style="background: linear-gradient(135deg, #FF4500 0%, #B8860B 100%); text-decoration: none; display: inline-block;">开窑</a>
+    </footer>
+  </div>
+
+  <script type="module" src="/src/site-chrome.ts"></script>
+  <script type="module" src="/src/glaze-main.ts"></script>
+</body>
+</html>

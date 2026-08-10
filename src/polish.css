@@ -1,0 +1,533 @@
+:root {
+  --ink-950: #100d0a;
+  --ink-900: #17120e;
+  --ink-800: #241b14;
+  --paper-50: #f3ead8;
+  --paper-100: #e6d8be;
+  --paper-muted: rgba(230, 216, 190, 0.62);
+  --copper: #b99a62;
+  --copper-bright: #d2b77f;
+  --celadon: #77958a;
+  --cinnabar: #a63e2c;
+  --hairline: rgba(210, 183, 127, 0.24);
+  --panel: rgba(22, 16, 12, 0.76);
+  --panel-deep: rgba(15, 11, 8, 0.9);
+  --shadow-deep: 0 20px 60px rgba(6, 4, 2, 0.42);
+
+  --color-bg-overlay: var(--panel);
+  --color-text-light: var(--paper-50);
+  --color-text-gold: var(--copper-bright);
+  --color-border: var(--hairline);
+}
+
+html {
+  background: var(--ink-950);
+  color-scheme: dark;
+}
+
+body {
+  color: var(--paper-50);
+  background: var(--ink-950);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+button,
+a,
+input,
+textarea {
+  font: inherit;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 1px solid var(--copper-bright);
+  outline-offset: 4px;
+}
+
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  color: var(--ink-950);
+  background: var(--copper-bright);
+}
+
+/* 贯穿所有页面的工坊空气感：宣纸颗粒、边缘暗角与暖色窑火。 */
+.atelier-atmosphere {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(7, 5, 3, 0.2), transparent 18%, transparent 82%, rgba(7, 5, 3, 0.24)),
+    radial-gradient(circle at 78% 110%, rgba(166, 62, 44, 0.12), transparent 31%);
+  box-shadow: inset 0 0 160px rgba(5, 3, 2, 0.28);
+}
+
+.atelier-atmosphere::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.18;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E");
+  mix-blend-mode: soft-light;
+}
+
+.atelier-brand {
+  position: fixed;
+  top: 22px;
+  left: 172px;
+  z-index: 320;
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  color: var(--paper-50);
+  text-decoration: none;
+  filter: drop-shadow(0 7px 22px rgba(0, 0, 0, 0.28));
+}
+
+.atelier-seal {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  color: #f4dfbf;
+  border: 1px solid rgba(244, 223, 191, 0.7);
+  background: var(--cinnabar);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: inset 0 0 0 3px var(--cinnabar), inset 0 0 0 4px rgba(244, 223, 191, 0.35);
+  transform: rotate(-2deg);
+}
+
+.atelier-brand-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.atelier-brand-copy strong {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+}
+
+.atelier-brand-copy small {
+  color: var(--paper-muted);
+  font-size: 9px;
+  letter-spacing: 0.26em;
+}
+
+.atelier-stages {
+  position: fixed;
+  top: 19px;
+  right: 24px;
+  z-index: 320;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 7px 9px 7px 14px;
+  border: 1px solid var(--hairline);
+  background: rgba(15, 11, 8, 0.68);
+  box-shadow: 0 12px 38px rgba(5, 3, 2, 0.22);
+  backdrop-filter: blur(18px) saturate(110%);
+}
+
+.atelier-stages-title {
+  color: var(--paper-muted);
+  font-size: 9px;
+  letter-spacing: 0.28em;
+  white-space: nowrap;
+}
+
+.atelier-stages ol {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  list-style: none;
+}
+
+.atelier-stages li {
+  position: relative;
+}
+
+.atelier-stages li + li::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -3px;
+  width: 6px;
+  height: 1px;
+  background: var(--hairline);
+}
+
+.atelier-stages a {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  min-height: 32px;
+  padding: 7px 9px;
+  color: var(--paper-muted);
+  text-decoration: none;
+  transition: color 180ms ease, background 180ms ease;
+}
+
+.atelier-stages a:hover {
+  color: var(--paper-50);
+  background: rgba(210, 183, 127, 0.08);
+}
+
+.atelier-stages a[aria-current='page'] {
+  color: var(--copper-bright);
+  background: rgba(210, 183, 127, 0.11);
+}
+
+.stage-numeral {
+  font-size: 9px;
+  color: var(--copper);
+}
+
+.stage-name {
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+}
+
+.atelier-edition {
+  position: fixed;
+  right: 25px;
+  bottom: 15px;
+  z-index: 48;
+  color: rgba(230, 216, 190, 0.32);
+  font-size: 9px;
+  letter-spacing: 0.28em;
+  pointer-events: none;
+  writing-mode: vertical-rl;
+}
+
+/* 本地背景取代会失效的临时外链。 */
+.flat-background,
+.page-background {
+  background-image:
+    linear-gradient(180deg, rgba(20, 16, 12, 0.14), rgba(12, 9, 7, 0.34)),
+    url('/atelier-garden.png') !important;
+  background-position: center !important;
+  background-size: cover !important;
+  filter: saturate(0.76) sepia(0.08) contrast(1.04);
+}
+
+.flat-background::after,
+.page-background::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(16, 12, 9, 0.54), transparent 27%, transparent 72%, rgba(16, 12, 9, 0.48)),
+    linear-gradient(0deg, rgba(16, 12, 9, 0.48), transparent 34%);
+}
+
+.title-container {
+  position: relative;
+  padding: 9px 46px 11px;
+  border: 0;
+  border-radius: 0;
+  background: linear-gradient(90deg, transparent, rgba(15, 11, 8, 0.74) 18%, rgba(15, 11, 8, 0.74) 82%, transparent);
+  box-shadow: none;
+}
+
+.title-container::before,
+.title-container::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 40px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--copper));
+}
+
+.title-container::before { left: 0; }
+.title-container::after { right: 0; transform: rotate(180deg); }
+
+.title-text,
+.page-title,
+.pre-kiln-title,
+.archive-title h1,
+.header-title {
+  color: var(--copper-bright) !important;
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.38);
+}
+
+.tool-card,
+.shape-card,
+.tool-panel,
+.color-selector,
+.bottom-tip,
+.band-selector-card,
+.pattern-library-card,
+.control-card,
+.pre-kiln-card,
+.info-panel,
+.hint-panel,
+.archive-card,
+.detail-card {
+  border-color: var(--hairline) !important;
+  background: linear-gradient(145deg, rgba(32, 23, 17, 0.84), rgba(15, 11, 8, 0.78)) !important;
+  box-shadow: var(--shadow-deep) !important;
+  backdrop-filter: blur(18px) saturate(112%);
+}
+
+.tool-card,
+.shape-card {
+  border-radius: 2px;
+}
+
+.tool-card::before,
+.shape-card::before {
+  content: '';
+  width: 1px;
+  align-self: stretch;
+  flex: 0 0 1px;
+  background: transparent;
+  transition: background 180ms ease, box-shadow 180ms ease;
+}
+
+.tool-card:hover::before,
+.tool-card.active::before,
+.shape-card:hover::before,
+.shape-card.active::before {
+  background: var(--copper-bright);
+  box-shadow: 0 0 12px rgba(210, 183, 127, 0.55);
+}
+
+.tool-card:hover,
+.shape-card:hover {
+  border-color: rgba(210, 183, 127, 0.5) !important;
+}
+
+.tool-card.active,
+.shape-card.active {
+  background: linear-gradient(145deg, rgba(79, 61, 41, 0.82), rgba(24, 17, 12, 0.9)) !important;
+}
+
+.action-btn,
+.mode-btn,
+.glaze-btn,
+.btn,
+.back-btn,
+.back-link,
+.result-btn,
+.fire-button,
+.clear-btn {
+  border-radius: 2px !important;
+}
+
+.action-btn {
+  border-radius: 50% !important;
+  background: rgba(18, 13, 9, 0.8);
+  backdrop-filter: blur(16px);
+}
+
+.fire-btn,
+.fire-button,
+.result-btn-primary,
+.btn-primary {
+  border-color: rgba(166, 62, 44, 0.68) !important;
+  background: linear-gradient(145deg, #a34330, #72281d) !important;
+  color: #f6e6d2 !important;
+  box-shadow: 0 12px 30px rgba(92, 25, 17, 0.3) !important;
+}
+
+.bottom-tip {
+  position: relative;
+  border-radius: 2px;
+  color: var(--paper-muted);
+}
+
+.bottom-tip::before {
+  content: '手作';
+  margin-right: 12px;
+  color: var(--copper);
+  font-size: 10px;
+  letter-spacing: 0.2em;
+}
+
+.loading-overlay {
+  background:
+    radial-gradient(circle at center, rgba(119, 149, 138, 0.08), transparent 34%),
+    var(--ink-950);
+}
+
+.loading-logo {
+  position: relative;
+  color: var(--paper-50);
+  letter-spacing: 0.5em;
+}
+
+.loading-logo::after {
+  content: '数字陶瓷工坊';
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 14px);
+  width: max-content;
+  color: var(--paper-muted);
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.35em;
+  transform: translateX(-50%);
+}
+
+/* 上釉页：让图案库像一张可操作的馆藏案卷。 */
+body[data-stage='glaze'] .page-header {
+  background: linear-gradient(180deg, rgba(11, 8, 6, 0.68), transparent) !important;
+}
+
+body[data-stage='glaze'] .pattern-item,
+body[data-stage='glaze'] .base-item,
+body[data-stage='glaze'] .param-option {
+  border-radius: 2px !important;
+}
+
+body[data-stage='glaze'] .pattern-item:hover,
+body[data-stage='glaze'] .base-item:hover {
+  border-color: rgba(210, 183, 127, 0.52) !important;
+  transform: translateY(-2px);
+}
+
+/* 开窑页：火色只用于关键动作和升温状态。 */
+body[data-stage='kiln'] .pre-kiln-card {
+  border-top-color: rgba(166, 62, 44, 0.64) !important;
+}
+
+body[data-stage='kiln'] .param-option.active {
+  border-color: var(--copper) !important;
+  background: rgba(185, 154, 98, 0.12) !important;
+}
+
+/* 窑藏页需要自然滚动，原先被全局 overflow:hidden 截断。 */
+body[data-stage='archive'] {
+  width: auto;
+  height: auto;
+  min-height: 100vh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background:
+    radial-gradient(circle at 76% 18%, rgba(119, 149, 138, 0.08), transparent 28%),
+    linear-gradient(145deg, #1d1712, #0f0c09 68%);
+}
+
+body[data-stage='archive'] #app {
+  width: 100%;
+  min-height: 100vh;
+}
+
+.archive-page {
+  padding-top: 104px !important;
+}
+
+.archive-header {
+  align-items: flex-end !important;
+  border-color: var(--hairline) !important;
+}
+
+.archive-title h1 {
+  font-size: clamp(26px, 3vw, 42px) !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.22em !important;
+}
+
+.archive-grid {
+  gap: 22px !important;
+}
+
+.archive-card {
+  padding: 12px !important;
+  border-radius: 2px !important;
+}
+
+.archive-card:hover {
+  transform: translateY(-7px) !important;
+  box-shadow: 0 24px 55px rgba(4, 3, 2, 0.48) !important;
+}
+
+.card-thumb,
+.detail-thumb {
+  border-radius: 1px !important;
+  background:
+    radial-gradient(circle at 50% 72%, rgba(119, 149, 138, 0.12), transparent 35%),
+    linear-gradient(145deg, rgba(230, 216, 190, 0.045), rgba(0, 0, 0, 0.2)) !important;
+}
+
+.card-name,
+.detail-name,
+.info-name {
+  color: var(--copper-bright) !important;
+}
+
+.detail-modal {
+  backdrop-filter: blur(12px);
+}
+
+/* 成品页保持博物馆展台的克制留白。 */
+body:has(.showcase-canvas) .info-panel {
+  border-left: 2px solid var(--copper) !important;
+  border-radius: 1px !important;
+}
+
+@media (max-width: 1180px) {
+  .atelier-stages-title {
+    display: none;
+  }
+
+  .atelier-brand {
+    display: none;
+  }
+
+  .atelier-stages {
+    top: 12px;
+    right: 12px;
+  }
+}
+
+@media (max-width: 1024px) {
+  .atelier-stages {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .atelier-stages {
+    gap: 0;
+    padding: 4px;
+  }
+
+  .atelier-stages a {
+    min-width: 36px;
+    justify-content: center;
+    padding: 6px;
+  }
+
+  .stage-name,
+  .atelier-edition {
+    display: none;
+  }
+
+  .stage-numeral {
+    font-size: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

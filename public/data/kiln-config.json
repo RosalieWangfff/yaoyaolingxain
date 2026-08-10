@@ -1,0 +1,54 @@
+{
+  "glazeMatrix": {
+    "kaolin": {
+      "oxidation": [
+        { "name": "白瓷", "color": 15789832 },
+        { "name": "青白釉", "color": 13160896 },
+        { "name": "影青釉", "color": 12112256 }
+      ],
+      "reduction": [
+        { "name": "天青釉", "color": 8100284 },
+        { "name": "粉青釉", "color": 10270992 },
+        { "name": "梅子青", "color": 5906799 }
+      ]
+    },
+    "porcelain": {
+      "oxidation": [
+        { "name": "甜白釉", "color": 16441518 },
+        { "name": "黄釉", "color": 13940808 },
+        { "name": "绿釉", "color": 7052378 }
+      ],
+      "reduction": [
+        { "name": "青花釉", "color": 2840204 },
+        { "name": "霁蓝釉", "color": 1716332 },
+        { "name": "郎窑红", "color": 10493982 }
+      ]
+    },
+    "feldspar": {
+      "oxidation": [
+        { "name": "钧窑天蓝", "color": 4888229 },
+        { "name": "炉钧釉", "color": 6066090 },
+        { "name": "茶叶末釉", "color": 7043664 }
+      ],
+      "reduction": [
+        { "name": "曜变天目", "color": 1717038 },
+        { "name": "钧窑玫瑰紫", "color": 9121890 },
+        { "name": "铜红釉", "color": 12065840 }
+      ]
+    }
+  },
+  "rarityTable": [
+    { "rarity": "N",  "cumProb": 0.85 },
+    { "rarity": "R",  "cumProb": 0.955 },
+    { "rarity": "SR", "cumProb": 0.99 },
+    { "rarity": "SSR", "cumProb": 0.998 },
+    { "rarity": "UR", "cumProb": 1.0 }
+  ],
+  "rarityLabels": {
+    "N": "常见",
+    "R": "稀有",
+    "SR": "超稀有",
+    "SSR": "传世",
+    "UR": "唯一"
+  }
+}

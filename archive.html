@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>我的窑藏 - 窑窑领先</title>
+  <link rel="preconnect" href="https://fonts.googleapis.cn">
+  <link rel="preconnect" href="https://fonts.gstatic.cn" crossorigin>
+  <link href="https://fonts.googleapis.cn/css2?family=Noto+Serif+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/src/index.css">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Noto Serif SC', serif;
+      background: #1a0f0a;
+      color: #FFF8F0;
+      min-height: 100vh;
+    }
+
+    .archive-page {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 24px 32px 48px;
+    }
+
+    /* 顶部条 */
+    .archive-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 32px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid rgba(218, 165, 32, 0.2);
+    }
+
+    .archive-title {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .archive-title h1 {
+      font-size: 26px;
+      font-weight: 600;
+      color: #DAA520;
+      letter-spacing: 4px;
+    }
+
+    .archive-title .count {
+      font-size: 13px;
+      color: rgba(255, 248, 240, 0.5);
+      padding: 4px 12px;
+      border: 1px solid rgba(218, 165, 32, 0.3);
+      border-radius: 12px;
+    }
+
+    .archive-actions {
+      display: flex;
+      gap: 12px;
+    }
+
+    .back-link, .clear-btn {
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: 1px solid rgba(218, 165, 32, 0.3);
+      background: rgba(0, 0, 0, 0.3);
+      color: rgba(255, 248, 240, 0.8);
+      font-size: 13px;
+      font-family: inherit;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.2s;
+    }
+    .back-link:hover, .clear-btn:hover {
+      background: rgba(218, 165, 32, 0.15);
+      color: #DAA520;
+    }
+    .clear-btn { border-color: rgba(255, 100, 100, 0.4); color: #FF9999; }
+    .clear-btn:hover { background: rgba(255, 100, 100, 0.15); color: #FFBBBB; }
+
+    /* 卡片网格 */
+    .archive-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 20px;
+    }
+
+    .archive-card {
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(218, 165, 32, 0.15);
+      border-radius: 12px;
+      padding: 16px;
+      transition: all 0.25s;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+    .archive-card:hover {
+      border-color: rgba(218, 165, 32, 0.5);
+      transform: translateY(-4px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+
+    .archive-card.rarity-SSR { border-color: rgba(218, 165, 32, 0.6); box-shadow: 0 0 12px rgba(218, 165, 32, 0.2); }
+    .archive-card.rarity-UR  { border-color: rgba(255, 69, 0, 0.7);  box-shadow: 0 0 16px rgba(255, 69, 0, 0.3); }
+
+    .card-thumb {
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      background: radial-gradient(circle at 50% 70%, rgba(218, 165, 32, 0.08), rgba(0, 0, 0, 0.4));
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+    .card-thumb svg {
+      width: 80%;
+      height: 80%;
+    }
+
+    .card-rarity {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      padding: 3px 10px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 1px;
+    }
+    .rarity-N   .card-rarity { background: rgba(150,150,150,0.3); color: #aaa; }
+    .rarity-R   .card-rarity { background: rgba(100,149,237,0.3); color: #8AB4F8; }
+    .rarity-SR  .card-rarity { background: rgba(186,85,211,0.3); color: #C77ED9; }
+    .rarity-SSR .card-rarity { background: rgba(218,165,32,0.3); color: #DAA520; }
+    .rarity-UR  .card-rarity { background: rgba(255,69,0,0.3); color: #FF8060; }
+
+    .card-name {
+      font-size: 16px;
+      font-weight: 600;
+      color: #DAA520;
+      margin-bottom: 4px;
+    }
+    .card-subtitle {
+      font-size: 11px;
+      color: rgba(255, 248, 240, 0.5);
+      margin-bottom: 8px;
+    }
+    .card-date {
+      font-size: 11px;
+      color: rgba(255, 248, 240, 0.4);
+    }
+
+    /* 空状态 */
+    .empty-state {
+      text-align: center;
+      padding: 80px 20px;
+      color: rgba(255, 248, 240, 0.5);
+    }
+    .empty-state .icon {
+      font-size: 48px;
+      opacity: 0.3;
+      margin-bottom: 16px;
+    }
+    .empty-state h2 {
+      font-size: 18px;
+      font-weight: 500;
+      margin-bottom: 8px;
+      color: #DAA520;
+    }
+    .empty-state p {
+      font-size: 13px;
+      margin-bottom: 24px;
+    }
+    .empty-state a {
+      display: inline-block;
+      padding: 10px 24px;
+      background: rgba(218, 165, 32, 0.2);
+      border: 1px solid rgba(218, 165, 32, 0.5);
+      color: #DAA520;
+      border-radius: 8px;
+      text-decoration: none;
+      font-size: 14px;
+      transition: all 0.2s;
+    }
+    .empty-state a:hover {
+      background: rgba(218, 165, 32, 0.3);
+    }
+
+    /* 详情弹窗 */
+    .detail-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.8);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .detail-modal.visible {
+      display: flex;
+    }
+
+    .detail-card {
+      background: #1a0f0a;
+      border: 1px solid rgba(218, 165, 32, 0.4);
+      border-radius: 16px;
+      max-width: 560px;
+      width: 100%;
+      padding: 32px;
+      position: relative;
+    }
+    .detail-close {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.1);
+      border: none;
+      color: #FFF8F0;
+      font-size: 20px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .detail-thumb {
+      width: 240px;
+      height: 320px;
+      margin: 0 auto 24px;
+      background: radial-gradient(circle at 50% 70%, rgba(218, 165, 32, 0.08), rgba(0, 0, 0, 0.4));
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .detail-thumb svg { width: 80%; height: 80%; }
+    .detail-name {
+      text-align: center;
+      font-size: 24px;
+      font-weight: 600;
+      color: #DAA520;
+      margin-bottom: 4px;
+    }
+    .detail-subtitle {
+      text-align: center;
+      font-size: 13px;
+      color: rgba(255, 248, 240, 0.6);
+      margin-bottom: 20px;
+    }
+    .detail-text {
+      background: rgba(0, 0, 0, 0.3);
+      border-left: 3px solid #DAA520;
+      padding: 16px 20px;
+      font-size: 13px;
+      line-height: 1.8;
+      color: rgba(255, 248, 240, 0.85);
+      margin-bottom: 16px;
+      border-radius: 0 8px 8px 0;
+    }
+    .detail-origin {
+      font-size: 11px;
+      color: rgba(218, 165, 32, 0.7);
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    .detail-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+    }
+    .detail-actions button {
+      padding: 8px 20px;
+      border-radius: 8px;
+      border: 1px solid rgba(218, 165, 32, 0.4);
+      background: rgba(0, 0, 0, 0.3);
+      color: #DAA520;
+      font-family: inherit;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .detail-actions button:hover {
+      background: rgba(218, 165, 32, 0.15);
+    }
+    .detail-actions .delete-btn { border-color: rgba(255, 100, 100, 0.5); color: #FF9999; }
+    .detail-actions .delete-btn:hover { background: rgba(255, 100, 100, 0.15); }
+
+    /* 移动端 */
+    @media (max-width: 1024px) and (orientation: landscape) {
+      .archive-page { padding: 16px 24px 32px; }
+      .archive-title h1 { font-size: 20px; }
+      .archive-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+      .card-name { font-size: 14px; }
+    }
+  </style>
+  <link rel="stylesheet" href="/src/polish.css">
+</head>
+<body>
+  <div class="orientation-warning">
+    <svg class="rotate-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+      <rect x="5" y="2" width="14" height="20" rx="2"/>
+      <path d="M10 18h4"/>
+    </svg>
+    <h2>请横屏体验</h2>
+    <p>窑窑领先 · 数字陶瓷工坊<br/>横屏可获得最佳视觉效果</p>
+  </div>
+
+  <div class="archive-page">
+    <header class="archive-header">
+      <div class="archive-title">
+        <h1>我的窑藏</h1>
+        <span class="count" id="archiveCount">0 件</span>
+      </div>
+      <div class="archive-actions">
+        <a class="back-link" href="/" target="_top">← 回工坊</a>
+        <button class="clear-btn" id="clearAllBtn">清空全部</button>
+      </div>
+    </header>
+
+    <div class="archive-grid" id="archiveGrid"></div>
+  </div>
+
+  <!-- 详情弹窗 -->
+  <div class="detail-modal" id="detailModal">
+    <div class="detail-card">
+      <button class="detail-close" id="detailCloseBtn">×</button>
+      <div class="detail-thumb" id="detailThumb"></div>
+      <div class="detail-name" id="detailName"></div>
+      <div class="detail-subtitle" id="detailSubtitle"></div>
+      <div class="detail-text" id="detailText"></div>
+      <div class="detail-origin" id="detailOrigin"></div>
+      <div class="detail-actions">
+        <button id="detailDeleteBtn" class="delete-btn">删除</button>
+        <button id="detailCloseBtn2">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/site-chrome.ts"></script>
+  <script type="module" src="/src/archive-main.ts"></script>
+</body>
+</html>
