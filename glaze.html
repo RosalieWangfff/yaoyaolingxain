@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html data-page="glaze" lang="zh-CN">
+<head>
+  <link rel="icon" href="./kiln-mark.svg">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>上釉 - 窑窑领先</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Noto Serif SC', serif;
+      background: #1A0F0A;
+      color: #FFF8F0;
+      overflow: hidden;
+      height: 100vh;
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* 背景 */
+    .page-background {
+      position: absolute;
+      inset: 0;
+      background-image: url('workbench.png');
+      background-size: cover;
+      background-position: center;
+      z-index: 1;
+    }
+
+    .page-background::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        180deg,
+        rgba(26, 15, 10, 0.5) 0%,
+        rgba(26, 15, 10, 0.3) 50%,
+        rgba(26, 15, 10, 0.4) 100%
+      );
+    }
+
+    /* 顶部导航 */
+    .page-header {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 70px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      background: linear-gradient(180deg, rgba(26, 15, 10, 0.8) 0%, transparent 100%);
+    }
+
+    .page-title {
+      color: #DAA520;
+      font-size: 24px;
+      font-weight: 600;
+      letter-spacing: 8px;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+    }
+
+    .back-btn {
+      position: absolute;
+      left: 30px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: rgba(255, 248, 240, 0.8);
+      font-size: 14px;
+      cursor: pointer;
+      transition: color 0.2s;
+      text-decoration: none;
+    }
+
+    .back-btn:hover {
+      color: #DAA520;
+    }
+
+    .back-btn svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    /* 底部导航 */
+    .page-footer {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 90px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      z-index: 100;
+      background: linear-gradient(0deg, rgba(26, 15, 10, 0.9) 0%, transparent 100%);
+    }
+
+    .btn {
+      padding: 14px 40px;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-family: inherit;
+      border: none;
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(218, 165, 32, 0.4);
+      color: rgba(255, 248, 240, 0.8);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.15);
+      border-color: #DAA520;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #DAA520 0%, #B8860B 100%);
+      color: #1A0F0A;
+      box-shadow: 0 4px 15px rgba(218, 165, 32, 0.3);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(218, 165, 32, 0.4);
+    }
+
+    /* 主内容区 */
+    .page-content {
+      position: absolute;
+      inset: 70px 0 90px 0;
+      display: flex;
+      z-index: 10;
+    }
+
+    /* ========== 左侧面板 ========== */
+    .left-panel {
+      width: 360px;
+      height: 100%;
+      padding: 16px;
+      display: flex;
+      gap: 12px;
+    }
+
+    /* 层级选择器 */
+    .band-selector-card {
+      width: 90px;
+      min-width: 90px;
+      background: rgba(30, 20, 15, 0.85);
+      border: 1px solid rgba(218, 165, 32, 0.3);
+      border-radius: 16px;
+      padding: 16px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .band-selector-title {
+      color: #DAA520;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 2px;
+      margin-bottom: 12px;
+      white-space: nowrap;
+    }
+
+    .band-selector {
+      flex: 1;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid rgba(218, 165, 32, 0.15);
+    }
+
+    .band-item {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 8px;
+      cursor: pointer;
+      transition: all 0.25s;
+      border-left: 3px solid transparent;
+      position: relative;
+      min-height: 36px;
+    }
+
+    .band-item:hover {
+      background: rgba(218, 165, 32, 0.08);
+    }
+
+    .band-item.selected {
+      background: rgba(218, 165, 32, 0.15);
+      border-left-color: #DAA520;
+    }
+
+    .band-indicator {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      flex-shrink: 0;
+      transition: all 0.2s;
+    }
+
+    .band-item.has-pattern .band-indicator {
+      border-color: rgba(218, 165, 32, 0.5);
+    }
+
+    .band-name {
+      font-size: 11px;
+      color: rgba(255, 248, 240, 0.6);
+      white-space: nowrap;
+      transition: color 0.2s;
+    }
+
+    .band-item.selected .band-name {
+      color: #DAA520;
+      font-weight: 600;
+    }
+
+    .band-item.has-pattern .band-name {
+      color: rgba(255, 248, 240, 0.9);
+    }
+
+    .band-check {
+      position: absolute;
+      right: 8px;
+      font-size: 10px;
+      color: #DAA520;
+    }
+
+    /* 纹样库面板 */
+    .pattern-library-card {
+      flex: 1;
+      background: rgba(30, 20, 15, 0.85);
+      border: 1px solid rgba(218, 165, 32, 0.3);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .panel-header {
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(218, 165, 32, 0.2);
+    }
+
+    .panel-title {
+      color: #DAA520;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 3px;
+    }
+
+    .panel-subtitle {
+      font-size: 11px;
+      color: rgba(255, 248, 240, 0.4);
+      margin-top: 4px;
+    }
+
+    /* 分类标签 */
+    /* 顶级 tab：底图 / 纹样 */
+    .layer-tabs {
+      display: flex;
+      gap: 0;
+      margin-bottom: 14px;
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(218, 165, 32, 0.25);
+      border-radius: 10px;
+      padding: 4px;
+    }
+
+    .layer-tab {
+      flex: 1;
+      padding: 8px 14px;
+      background: transparent;
+      border: none;
+      border-radius: 7px;
+      font-family: 'Noto Serif SC', serif;
+      font-size: 14px;
+      font-weight: 500;
+      letter-spacing: 4px;
+      color: rgba(255, 248, 240, 0.6);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .layer-tab:hover { color: #DAA520; }
+
+    .layer-tab.active {
+      background: linear-gradient(180deg, rgba(218, 165, 32, 0.3), rgba(218, 165, 32, 0.15));
+      color: #FFD96B;
+      box-shadow: inset 0 0 8px rgba(218, 165, 32, 0.25);
+    }
+
+    /* 底图面板容器 */
+    .base-panel {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    /* 底图面板 */
+    .base-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding-right: 6px;
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+    }
+    .base-grid::-webkit-scrollbar { width: 4px; }
+    .base-grid::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); border-radius: 2px; }
+    .base-grid::-webkit-scrollbar-thumb { background: rgba(218,165,32,0.3); border-radius: 2px; }
+
+    .base-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 8px 6px;
+      min-width: 64px;
+      background: rgba(0, 0, 0, 0.3);
+      border: 1.5px solid rgba(218, 165, 32, 0.15);
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+      flex-shrink: 0;
+    }
+
+    .base-card:hover {
+      border-color: rgba(218, 165, 32, 0.5);
+      background: rgba(218, 165, 32, 0.08);
+    }
+
+    .base-card.active {
+      border-color: #DAA520;
+      background: rgba(218, 165, 32, 0.18);
+      box-shadow: 0 0 12px rgba(218, 165, 32, 0.3);
+    }
+
+    .base-swatch {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5), 0 1px 2px rgba(255, 255, 255, 0.15);
+      margin-bottom: 6px;
+      border: 1px solid rgba(0, 0, 0, 0.3);
+    }
+
+    .base-name {
+      font-size: 12px;
+      color: rgba(255, 248, 240, 0.85);
+      letter-spacing: 1px;
+      font-weight: 500;
+    }
+
+    .base-card.active .base-name { color: #FFD96B; }
+
+    .category-tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .category-tab {
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: 11px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid transparent;
+      color: rgba(255, 248, 240, 0.6);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .category-tab:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: rgba(255, 248, 240, 0.9);
+    }
+
+    .category-tab.active {
+      background: rgba(218, 165, 32, 0.2);
+      border-color: #DAA520;
+      color: #DAA520;
+    }
+
+    /* 纹样面板容器 - 需要 flex 布局让 pattern-list 可以滚动 */
+    .pattern-panel {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    /* 纹样列表 */
+    .pattern-list {
+      flex: 1;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      padding-right: 6px;
+    }
+
+    .pattern-list::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .pattern-list::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 2px;
+    }
+
+    .pattern-list::-webkit-scrollbar-thumb {
+      background: rgba(218, 165, 32, 0.3);
+      border-radius: 2px;
+    }
+
+    .pattern-item {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pattern-item:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(218, 165, 32, 0.3);
+      transform: translateY(-1px);
+    }
+
+    .pattern-item.active {
+      background: rgba(218, 165, 32, 0.15);
+      border-color: #DAA520;
+    }
+
+    /* 纹样预览改为长方形 */
+    .pattern-preview {
+      width: 100%;
+      height: 32px;
+      border-radius: 4px;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      letter-spacing: 6px;
+    }
+
+    .pattern-name {
+      font-size: 11px;
+      color: rgba(255, 248, 240, 0.9);
+      text-align: center;
+    }
+
+    .pattern-rarity {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1px;
+    }
+
+    /* 中间陶艺预览 */
+    .pottery-preview {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;min-width:0;-webkit-user-select:none;-moz-user-select:none;user-select:none;
+    }
+    .preview-hint {pointer-events:none}
+    #baseGrid, #patternList {min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;grid-auto-rows:max-content}
+    #baseGrid::-webkit-scrollbar,#patternList::-webkit-scrollbar {width:7px}
+    #baseGrid::-webkit-scrollbar-thumb,#patternList::-webkit-scrollbar-thumb {background:#bd985b99}
+    #pottery-canvas:active {cursor:grabbing}
+    #pottery-canvas {
+      cursor:grab;
+      display:block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .preview-hint {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: rgba(255, 248, 240, 0.5);
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .key-hint {
+      background: rgba(255, 255, 255, 0.1);
+      padding: 2px 8px;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    /* ========== 右侧控制面板 ========== */
+    .control-panel {
+      width: 280px;
+      height: 100%;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .control-card {
+      background: rgba(30, 20, 15, 0.85);
+      border: 1px solid rgba(218, 165, 32, 0.3);
+      border-radius: 16px;
+      padding: 16px;
+    }
+
+    .control-title {
+      color: #DAA520;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 2px;
+      margin-bottom: 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(218, 165, 32, 0.2);
+    }
+
+    /* 透明度控制 */
+    .opacity-control {
+      margin-bottom: 12px;
+    }
+
+    .opacity-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .opacity-label {
+      font-size: 12px;
+      color: rgba(255, 248, 240, 0.7);
+    }
+
+    .opacity-value {
+      font-size: 13px;
+      color: #DAA520;
+      font-weight: 600;
+    }
+
+    .opacity-slider {
+      width: 100%;
+      height: 6px;
+      -webkit-appearance: none;
+      -moz-appearance: none;
+           appearance: none;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 3px;
+      cursor: pointer;
+    }
+
+    .opacity-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      background: #DAA520;
+      border-radius: 50%;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(218, 165, 32, 0.4);
+    }
+
+    /* 当前层级状态 */
+    .current-band-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      background: rgba(218, 165, 32, 0.08);
+      border-radius: 8px;
+      margin-top: 10px;
+    }
+
+    .current-band-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      background: #DAA520;
+      flex-shrink: 0;
+    }
+
+    .current-band-text {
+      font-size: 11px;
+      color: rgba(255, 248, 240, 0.7);
+    }
+
+    .current-band-text strong {
+      color: #DAA520;
+    }
+
+    /* 纹样信息 */
+    .pattern-info-card {
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    .pattern-info-preview {
+      width: 100%;
+      height: 40px;
+      border-radius: 6px;
+      margin: 0 auto 14px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+
+    .pattern-info-name {
+      font-size: 15px;
+      color: #FFF8F0;
+      text-align: center;
+      margin-bottom: 8px;
+    }
+
+    .pattern-info-desc {
+      font-size: 12px;
+      color: rgba(255, 248, 240, 0.7);
+      text-align: center;
+      line-height: 1.6;
+      margin-bottom: 12px;
+    }
+
+    .pattern-info-origin {
+      font-size: 11px;
+      color: rgba(218, 165, 32, 0.8);
+      text-align: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .pattern-info-origin svg {
+      width: 14px;
+      height: 14px;
+    }
+
+    .no-selection {
+      text-align: center;
+      color: rgba(255, 248, 240, 0.5);
+      font-size: 13px;
+      padding: 30px 0;
+    }
+
+    /* 无纹样选项 */
+    .none-item {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 30px 16px;
+      text-align: center;
+    }
+
+    .none-item.visible {
+      display: flex;
+    }
+
+    .none-icon {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      border: 2px dashed rgba(255, 248, 240, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      color: rgba(255, 248, 240, 0.4);
+      margin-bottom: 10px;
+    }
+
+    .none-text {
+      font-size: 12px;
+      color: rgba(255, 248, 240, 0.6);
+      margin-bottom: 14px;
+      line-height: 1.6;
+    }
+
+    .clear-btn {
+      padding: 8px 22px;
+      border-radius: 8px;
+      background: rgba(255, 100, 100, 0.15);
+      border: 1px solid rgba(255, 100, 100, 0.4);
+      color: #FF9999;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+
+    .clear-btn:hover {
+      background: rgba(255, 100, 100, 0.25);
+    }
+
+    /* 动画 */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .band-selector-card {
+      animation: fadeIn 0.5s ease;
+    }
+
+    .pattern-library-card {
+      animation: fadeIn 0.5s ease 0.05s both;
+    }
+
+    .control-card {
+      animation: fadeIn 0.5s ease 0.1s both;
+    }
+  </style>
+  <script type="module" crossorigin src="./assets/glaze-BRVT1kg-.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/OrbitControls-6ZGZjoAI.js">
+  <link rel="modulepreload" crossorigin href="./assets/finishes-DzmG9tE0.js">
+  <link rel="modulepreload" crossorigin href="./assets/english-_Q01AR0a.js">
+  <link rel="modulepreload" crossorigin href="./assets/order-model-DSQtkvK8.js">
+  <link rel="modulepreload" crossorigin href="./assets/site-chrome-BF__X2d7.js">
+  <link rel="modulepreload" crossorigin href="./assets/mobile-detect-DfM_za-D.js">
+  <link rel="modulepreload" crossorigin href="./assets/color-configs-BKXl5QtT.js">
+  <link rel="stylesheet" crossorigin href="./assets/finishes-BszJx2LY.css">
+  <link rel="stylesheet" crossorigin href="./assets/order-model-ikLw30QB.css">
+  <link rel="stylesheet" crossorigin href="./assets/site-chrome-CejSrou4.css">
+<style>:root{--head:calc(env(safe-area-inset-top,0px) + 60px);--foot:calc(env(safe-area-inset-bottom,0px) + 12px)}
+body{overscroll-behavior:none}
+@media(max-width:760px){
+.english-controls,.orientation-warning{display:none!important}
+html[data-page=index] .menu{margin-bottom:calc(var(--foot) + 4vh)}
+html[data-page=index] dialog{height:calc(100dvh - var(--head) - var(--foot));margin:var(--head) auto auto;overflow-y:auto}
+html[data-page=index] .spread{flex:none}
+html[data-page=booth] header{padding-top:var(--head)}
+}
+
+@media (max-width:760px) and (orientation:portrait){
+html .atelier-stages,html .atelier-brand-copy,html .hint-panel,html .bottom-tip,html .keyboard-help{display:none!important}
+html body .atelier-brand{position:fixed!important;top:var(--head)!important;left:14px!important;display:flex;z-index:600}
+html body:not([data-stage=shape]) .atelier-brand{display:none!important}
+html body .atelier-seal{width:34px;height:34px;font-size:22px}
+html body.booth-round .atelier-stages{display:block!important;position:fixed;right:8px;left:auto;top:var(--head);transform:none;padding:2px}
+html .booth-round .atelier-stages :is(ol,.atelier-stages-title){display:none}
+html body details.commission:not(.receipt){top:var(--head);line-height:21px;max-width:62vw}
+html body details.commission[open]:not(.receipt){max-width:88vw}
+html .shape-guide{bottom:calc(var(--foot) + 153px);font-size:12px;max-width:94vw;white-space:normal}
+html[data-page=index] .menu>div{gap:12px;flex-wrap:wrap}
+html[data-page=index] .menu{margin-top:0}
+html[data-page=index] #rack button{padding:7px 4px;font-size:14px;gap:7px}
+html[data-page=index] #rack img{width:65px;height:36px}
+html[data-page=index] article{padding:12px}
+html[data-page=index] .plate{height:auto}
+html[data-page=index] dialog[open]{display:block}
+html[data-page=index] #close{position:sticky;top:0;background:#f6efdf}
+html[data-page=index] dialog header{position:sticky;top:-12px;background:#f6efdf;z-index:5;padding:10px 0 4px}
+html[data-page=wheel] body #toolPanel{position:fixed;inset:calc(var(--head) + 51px) 3vw auto;transform:none;width:94vw;max-width:none;padding:5px;display:flex}
+html #modeBar{width:100%;display:grid;grid-template-columns:repeat(6,1fr);gap:2px}
+html body #toolPanel #modeBar .mode-btn{min-width:0;width:auto;font-size:12px;display:flex;flex-direction:column;padding:5px 1px}
+html #modeBar kbd,.tool-divider,html .tool-icon,html #shapeToggle,html .color-label{display:none!important}
+html body .left-toolbar{position:fixed;inset:auto 3vw var(--foot);transform:none;width:94vw;display:flex;flex-direction:row;gap:4px}
+html body .left-toolbar .tool-card{width:auto;min-width:0;height:45px;flex:1;display:flex;justify-content:center;padding:0;border-radius:6px}
+html body .left-toolbar .tool-card .tool-text,html body .left-toolbar .tool-name{display:block!important;font-size:13px;letter-spacing:0}
+html body .left-toolbar [data-href$="glaze.html"]{background:#94452b!important}
+html body .right-toolbar{position:fixed;inset:auto 3vw calc(var(--foot) + 54px);width:94vw;transform:none}
+html body #shapePanel{display:flex!important;position:static;transform:none;opacity:1;visibility:visible;pointer-events:auto;flex-direction:row;width:100%;gap:4px;padding:0;max-height:none}
+html body #shapePanel .shape-card{display:flex;flex:1;min-width:0;width:auto;justify-content:center;gap:4px;flex-direction:column;padding:4px;height:53px}
+html body #shapePanel .shape-icon,html body #shapePanel .shape-icon svg{height:24px;width:24px}
+html body #shapePanel .shape-text{font-size:12px;display:block}
+html body .color-selector{inset:auto 3vw calc(var(--foot) + 112px);padding:6px;transform:none;max-width:none;justify-content:center}
+html body .color-options{display:flex;justify-content:space-between;width:100%;gap:2px}
+html body .color-btn{width:clamp(18px,6vw,27px);height:clamp(18px,6vw,27px)}
+html[data-page=glaze] .page-header{background:transparent;top:var(--head);height:36px;padding:0 12px}
+html[data-page=glaze] .page-title{font-size:19px}
+html[data-page=glaze] .page-content{inset:calc(var(--head) + 38px) 0 calc(var(--foot) + 52px);display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto clamp(212px,33dvh,310px);gap:6px}
+html[data-page=glaze] .pottery-preview{grid-row:1;min-height:0;height:100%;width:100%;padding:0;overflow:hidden}
+html #pottery-canvas{width:100%;height:100%;display:block}
+html[data-page=glaze] :is(.preview-hint,.panel-header,.band-selector-title,.band-indicator,.control-title,.current-band-status,.pattern-info-card,#applyBtn){display:none!important}
+html[data-page=glaze] .left-panel{grid-row:3;min-height:0;flex-direction:column;gap:5px;width:100%;padding:0 10px}
+html .shape-advance{display:none}html .band-selector-card,html .pattern-library-card{width:100%;padding:5px;min-height:0;border-radius:10px}
+html .band-selector-card{height:43px;flex:none}
+html #bandSelector{display:grid;grid-template-columns:repeat(6,1fr);gap:1px;flex:none}
+html #bandSelector .band-item{padding:3px 0;height:32px;justify-content:center;border:0;gap:0}
+html #bandSelector .band-name{font-size:13px}
+html #bandSelector .selected{background:#8b4328;border-radius:4px}
+html .pattern-library-card .layer-tabs{height:34px;margin:0 0 4px;padding:0;flex:none}
+html .layer-tab{padding:3px 0;font-size:14px}
+html #patternPanel .category-tabs{display:flex;flex-wrap:nowrap;flex:none;overflow-x:auto;white-space:nowrap;gap:4px;padding:0;margin:0 0 3px}
+html .category-tab{flex-shrink:0;padding:4px 10px}
+html #patternList,html #baseGrid{grid-template-columns:repeat(3,minmax(0,1fr));padding:0 2px;gap:5px}
+html .left-panel,html .pattern-library-card,html #baseGrid .base-card,html .category-tabs{min-width:0}html #baseGrid .base-swatch{width:31px;height:31px;margin:0}html #baseGrid .base-name{font-size:11px}html #patternList .pattern-item,html #baseGrid .base-card{padding:5px 0;gap:3px;min-height:0}
+html #patternList .pattern-preview{height:44px;width:94%;margin:auto;border-radius:3px}
+html #patternList .pattern-name{font-size:11px;line-height:15px;margin:0}
+html[data-page=glaze] .page-footer{height:45px;bottom:var(--foot);display:flex;padding:0 10px;gap:9px}
+html[data-page=glaze] .page-footer .btn{justify-content:center;text-align:center;padding:10px 0;flex:1;font-size:14px;white-space:nowrap}
+html[data-page=glaze] .control-panel{grid-row:2;display:flex;flex-direction:row;width:auto;padding:0;margin:0 10px;min-height:0;height:38px;gap:4px}
+html .control-panel .control-card,html #orderChecklist{padding:3px 6px;min-width:0;border-radius:7px;flex:1;margin:0;overflow:auto}
+html #orderChecklist{font-size:11px;display:flex;align-items:center;justify-content:center}
+html .control-panel .opacity-control{display:flex;margin:0;gap:4px;align-items:center;height:100%}
+html .opacity-header{font-size:12px;margin:0;white-space:nowrap;gap:4px}
+html .opacity-header span{font-size:11px}
+html #opacitySlider{min-width:0;flex:1;margin:0}
+html .on-order #orderChecklist{flex:2;justify-content:flex-start}
+html .on-order #orderChecklist :is(img,strong,small){display:none}
+html .on-order #orderChecklist button{font-size:10px;line-height:14px;margin:0;padding:0 5px;white-space:nowrap}
+html[data-page=kiln] .kiln-room{mask-image:linear-gradient(black 44%,transparent 54%)}html[data-page=kiln] .kiln-caption{display:none}
+html[data-page=kiln] .kiln-desk{bottom:var(--foot);width:94%;right:3%;max-height:49dvh;padding:12px!important}
+html #preKilnPanel:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:8px}
+html #preKilnPanel :is(.eyebrow,h1,#kilnHint,#holdHint){display:none}
+html #preKilnPanel :is(fieldset,#firingBase,.flex){grid-column:1/-1;margin:0!important}
+html #preKilnPanel fieldset{position:relative;padding-left:66px;min-width:0;gap:5px}
+html #preKilnPanel legend{position:absolute;top:5px;left:0;font-size:12px}
+html #preKilnPanel fieldset button{flex:1;min-width:0;white-space:nowrap;padding:7px 0}
+html #preKilnPanel :is(.kiln-primary,.back-glaze){padding:9px 0;margin:0;font-size:14px}
+html #preKilnPanel .back-glaze{grid-column:1;grid-row:7}
+html #preKilnPanel #fireBtn{grid-column:2;grid-row:7}
+html .archive-page .archive-header{margin-top:0}html .archive-page{padding:var(--head) 14px var(--foot)}
+html .archive-header{flex-wrap:wrap;gap:8px;height:auto;padding:0 0 10px}
+html .archive-actions{display:flex;flex-wrap:wrap;gap:6px}
+html .archive-actions>*{padding:8px;font-size:13px}
+html .showcase-header{top:var(--head);padding:0 14px}
+html #infoPanel{position:fixed;inset:auto 4% var(--foot);width:92%;max-height:28dvh;overflow:auto;transform:none;padding:12px 16px}
+html #infoPanel .info-text{font-size:13px;line-height:1.6;margin:6px 0}
+}
+
+
+@media(max-width:760px) and (orientation:portrait){
+html #resultPanel h1{font-size:24px;margin:2px 0}
+html #resultPanel :is(.recipe,#glazeSubtitle,.kiln-story,#cultureText,#glazeBook,#saveStatus,.kiln-actions){font-size:12px;line-height:1.55;margin:4px 0;padding:0}
+html #resultPanel .kiln-story strong{display:none}
+html #resultPanel .kiln-actions{position:sticky;bottom:0;background:#2c1c12}
+html #resultPanel .kiln-actions>*{padding:9px 0;font-size:14px}
+html #resultPanel #shareBtn{padding:7px;margin:0;font-size:14px}
+}
+</style></head>
+<body>
+
+  <div id="app">
+    <!-- 背景 -->
+    <div class="page-background"></div>
+
+    <!-- 顶部导航 -->
+    <header class="page-header">
+      <a href="./wheel.html" class="back-btn" target="_top">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M19 12H5M12 19l-7-7 7-7"/>
+        </svg>
+        返回
+      </a>
+      <h1 class="page-title">上釉</h1>
+    </header>
+
+    <!-- 主内容 -->
+    <main class="page-content">
+      <!-- 左侧面板：层级选择器 + 纹样库 -->
+      <div class="left-panel">
+        <!-- 层级选择器 -->
+        <div class="band-selector-card">
+          <div class="band-selector-title">装饰层</div>
+          <div class="band-selector" id="bandSelector">
+            <!-- 动态生成 -->
+          </div>
+        </div>
+
+        <!-- 纹样库 -->
+        <div class="pattern-library-card">
+          <div class="panel-header">
+            <h2 class="panel-title">釉色与纹样</h2>
+            <div class="panel-subtitle">先选装饰层，再选纹样与底图釉色</div>
+          </div>
+
+          <!-- 顶级 tab：底图 / 纹样 -->
+          <div class="layer-tabs">
+            <button class="layer-tab active" data-layer="pattern">纹样</button>
+            <button class="layer-tab" data-layer="base">底图</button>
+          </div>
+
+          <!-- 底图（整体釉色）面板 -->
+          <div class="base-panel" id="basePanel" style="display: none;">
+            <div class="base-grid" id="baseGrid">
+              <!-- 动态生成 -->
+            </div>
+          </div>
+
+          <!-- 纹样面板（包含朝代分类 tab + 纹样列表） -->
+          <div class="pattern-panel" id="patternPanel">
+            <div class="category-tabs">
+              <button class="category-tab active" data-category="all">全部</button>
+              <button class="category-tab" data-category="none">无</button>
+              <button class="category-tab" data-category="shangzhou">商周</button>
+              <button class="category-tab" data-category="chunqiu">春秋战国</button>
+              <button class="category-tab" data-category="qinhan">秦汉</button>
+              <button class="category-tab" data-category="weijin">魏晋南北朝</button>
+              <button class="category-tab" data-category="suitang">隋唐</button>
+              <button class="category-tab" data-category="song">宋</button>
+              <button class="category-tab" data-category="ming">明</button>
+              <button class="category-tab" data-category="qing">清</button>
+            </div>
+
+            <div class="pattern-list" id="patternList">
+              <!-- 动态生成纹样 -->
+            </div>
+          </div>
+
+          <!-- 无纹样选项 -->
+          <div class="none-item" id="noneItem">
+            <div class="none-icon">⊘</div>
+            <div class="none-text">清除当前层级纹样<br>恢复素坯状态</div>
+            <button class="clear-btn" id="clearPatternBtn">清除该层</button>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- 中间陶艺预览 -->
+      <div class="pottery-preview">
+        <canvas id="pottery-canvas"></canvas>
+        <div class="preview-hint">
+          拖动器身旋转 · 滚轮缩放
+        </div>
+      </div>
+
+      <!-- 右侧控制面板 -->
+      <div class="control-panel">
+        <!-- 纹样调节 -->
+        <div class="control-card">
+          <h3 class="control-title">纹样调节</h3>
+          <div class="opacity-control">
+            <div class="opacity-header">
+              <span class="opacity-label">透明度</span>
+              <span class="opacity-value" id="opacityValue">70%</span>
+            </div>
+            <input type="range" class="opacity-slider" id="opacitySlider" min="20" max="100" value="70">
+          </div>
+          <div class="current-band-status">
+            <div class="current-band-dot"></div>
+            <div class="current-band-text">当前：<strong id="currentBandName">腹部</strong></div>
+          </div>
+        </div>
+
+        <!-- 纹样信息 -->
+        <div class="control-card pattern-info-card">
+          <h3 class="control-title">纹样信息</h3>
+          <div id="patternInfoArea">
+            <div class="no-selection">
+              <div style="color: #DAA520; font-size: 12px; margin-bottom: 8px;">当前层级：腹部</div>
+              选择纹样应用到该层级
+            </div>
+          </div>
+        </div>
+
+        <div id="orderChecklist"></div>
+      </div>
+    </main>
+
+    <!-- 底部导航 -->
+    <footer class="page-footer">
+      <button class="btn btn-secondary" id="cancelBtn">清除全部</button>
+      <button class="btn btn-primary" id="applyBtn" style="margin-right: 8px;">应用纹样</button>
+      <a href="./kiln.html" class="btn btn-primary" target="_top" style="background: linear-gradient(135deg, #FF4500 0%, #B8860B 100%); text-decoration: none; display: inline-block;">开窑</a>
+    </footer>
+  </div>
+
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "SD001": { "id": "SD001", "name": "缠枝莲纹", "category": "jin", "color": "#2A2A2A", "icon": "莲", "desc": "金代磁州窑白地黑花缠枝莲纹，象征\"连年有余\"", "origin": "淄博馆藏·2022.087", "pantone": "19-4045 TCX" },
+  "SD002": { "id": "SD002", "name": "龙纹", "category": "ming", "color": "#1A3A5C", "icon": "龙", "desc": "明代青花龙纹盘口瓶，皇家御用纹样", "origin": "景德镇御窑厂", "pantone": "19-4052 TCX" },
+  "SD003": { "id": "SD003", "name": "牡丹纹", "category": "yuan", "color": "#8B4513", "icon": "牡", "desc": "唐代鎏金牡丹纹银杯，国色天香", "origin": "何家村窖藏", "pantone": "17-1456 TCX" },
+  "SD004": { "id": "SD004", "name": "云纹", "category": "qing", "color": "#4A6FA5", "icon": "云", "desc": "清代五彩祥云纹，瑞气祥和", "origin": "故宫博物院", "pantone": "17-4021 TCX" },
+  "SD005": { "id": "SD005", "name": "山水纹", "category": "song", "color": "#3D5A4C", "icon": "山", "desc": "宋代青瓷山水纹碗，意境深远", "origin": "龙泉窑", "pantone": "17-6129 TCX" },
+  "SD006": { "id": "SD006", "name": "鱼藻纹", "category": "yuan", "color": "#1E4D6B", "icon": "鱼", "desc": "元代青花鱼藻纹大罐，年年有余", "origin": "景德镇陶瓷馆", "pantone": "19-4241 TCX" },
+  "SD007": { "id": "SD007", "name": "凤纹", "category": "tang", "color": "#C9A86C", "icon": "凤", "desc": "唐代凤纹银杯，百鸟之王", "origin": "法门寺地宫", "pantone": "16-1356 TCX" },
+  "SD008": { "id": "SD008", "name": "梅纹", "category": "song", "color": "#C45C5C", "icon": "梅", "desc": "宋代红釉梅纹瓶，傲骨寒香", "origin": "钧窑", "pantone": "18-1663 TCX" },
+  "SD009": { "id": "SD009", "name": "菊纹", "category": "ming", "color": "#D4A574", "icon": "菊", "desc": "明代斗彩菊纹盘，秋意盎然", "origin": "成化御窑", "pantone": "14-1050 TCX" },
+  "SD010": { "id": "SD010", "name": "竹纹", "category": "qing", "color": "#4A6741", "icon": "竹", "desc": "清代粉彩竹纹碗，君子之风", "origin": "景德镇官窑", "pantone": "18-5628 TCX" },
+  "SD011": { "id": "SD011", "name": "麒麟纹", "category": "ming", "color": "#6B4E3D", "icon": "麒", "desc": "明代青花麒麟纹大盘，祥瑞之兽", "origin": "嘉靖御窑", "pantone": "19-1248 TCX" },
+  "SD012": { "id": "SD012", "name": "蝠纹", "category": "qing", "color": "#8B0000", "icon": "蝠", "desc": "清代红釉蝠纹瓶，福寿双全", "origin": "雍正御窑", "pantone": "19-1655 TCX" }
+}

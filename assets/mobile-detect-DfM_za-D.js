@@ -1,0 +1,1 @@
+function e(){return window.matchMedia("(max-width: 1024px)").matches}function i(){return e()?{particleCount:800,shadowMapSize:1024,pixelRatioCap:1.5}:{particleCount:2e3,shadowMapSize:2048,pixelRatioCap:2}}export{i as g};
