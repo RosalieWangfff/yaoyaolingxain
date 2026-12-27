@@ -1,0 +1,24 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+body{font:15px/1.65 "Noto Serif SC","Songti SC",SimSun,serif;background:#f6efde;color:#46372b;min-width:960px}
+header{background:#203e3b;color:#f6ebd5}
+main{grid-template-columns:clamp(245px,21vw,325px) 1fr clamp(300px,25vw,435px)}
+section{background:radial-gradient(ellipse at 50% 40%,#fffdf6,#e1cfb0);box-shadow:inset 0 0 60px #673c1812}
+button,input,select,textarea{border:1px solid #98764c55;padding:6px 10px;background:#fffcf54d;border-radius:3px}
+header button{background:transparent;border-color:#edce9080}
+button:hover,nav button:hover{border-color:#a15c40}
+button.on{background:#904328;color:#fff5dd}
+nav button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid transparent;background:none;padding:10px 6px}
+nav button.on{background:#eadbc2;color:#69341c;border-color:#ad8755}
+nav img{width:36%;aspect-ratio:2}
+nav small{display:block;font-size:12px;opacity:.8}
+#code,h3,#ref{color:#8b412d}
+h3{font-size:17px;letter-spacing:.12em}
+#kind{font-size:12px;border:1px solid #9c694a77;padding:3px 6px}
+#model{min-height:245px}
+#model .turntable,#large{position:absolute;inset:0;width:100%;height:100%}
+#model .turntable canvas{height:100%;filter:drop-shadow(0 16px 12px #54361b40)}
+#large{object-fit:contain}
+#pic{cursor:zoom-in}
+*{scrollbar-width:thin;scrollbar-color:#ac926f55 transparent}

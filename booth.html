@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>窑窑领先 · 展位委托</title>
+  <link rel="icon" href="/kiln-mark.svg">
+  <link rel="stylesheet" href="/src/booth.css">
+</head>
+<body>
+<header class="flex items-center justify-between">
+  <a href="/" class="flex items-center gap-3"><img src="/kiln-mark.svg" width="42" alt="">窑窑领先</a>
+  <a id="pop" href="/booth.html?board=1" target="_blank" rel="noopener">在新窗口打开榜单 ↗</a>
+</header>
+<main>
+  <section id="brief">
+    <div class="tracking-widest text-sm">展 位 委 托　 /　 约 8 分钟 · 不限时</div>
+    <h1></h1>
+    <div id="reference"></div>
+    <div id="layers"></div>
+    <p>沿金点横拖捏出瓶腹，按图装饰两层，最后揭窑看分数。</p>
+    <button id="start">接 下 委 托</button>
+  </section>
+  <section id="board">
+    <div class="flex justify-between items-center"><h2>今日匠人榜</h2><time></time></div>
+    <div class="columns"><span>名次</span><span>匠人</span><span>出窑釉色</span><span>得分</span></div>
+    <ol aria-live="polite"></ol>
+    <p id="empty">今日尚未开窑，等你来落下第一笔。</p>
+    <footer>本机前十 · 同分并列 · 每日更新<br>器型 55 分　纹样 30 分　配色 15 分</footer>
+  </section>
+</main>
+<script type="module" src="/src/booth-page.ts"></script>
+</body>
+</html>

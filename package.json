@@ -4,14 +4,17 @@
   "description": "Vanilla TypeScript application with Express + Vite (HTML + CSS + TS + Node API)",
   "scripts": {
     "build": "bash ./scripts/build.sh",
+    "build:baidu": "vite build --mode baidu --config vite.baidu.config.ts",
     "build:web": "vite build",
+    "dev:booth": "vite --config vite.booth.config.ts",
+    "check:booth": "tsx scripts/check-booth.ts",
     "dev": "bash ./scripts/dev.sh",
     "preinstall": "npx only-allow pnpm",
     "lint": "eslint",
     "start": "bash ./scripts/start.sh",
     "ts-check": "tsc -p tsconfig.json",
     "lint:build": "eslint . --quiet",
-    "validate": "pnpm run --parallel '/^(ts-check|lint:build)$/'"
+    "validate": "pnpm run ts-check && pnpm run lint:build"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.95.3",

@@ -1,5 +1,11 @@
+import { atBooth } from './shared/booth'
+import { lightStudio, porcelain } from './shared/finishes'
+import { bandGeometry,vesselGeometry } from './shared/vessel'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { stories } from './data/commissions'
+import { activeOrder } from './commission-ui'
+import { ledger, evaluate } from './orders'
 import { PATTERNS, type PatternData } from './data/glaze-patterns'
 import { bandConfigs } from './data/band-configs'
 import { getPerfTier } from './shared/mobile-detect'
@@ -7,15 +13,14 @@ import { colorConfigs } from './data/color-configs'
 import { shapePresets } from './data/shape-presets'
 import { saveSession, loadSession, type AppliedBand } from './shared/session-store'
 import { createTeapotExtras } from './shared/teapot-extras'
-import { initAuth } from './shared/auth-module'
+
 import { GLAZE_BASES, DEFAULT_BASE_ID, findGlazeBase } from './data/glaze-bases'
 
 interface BandState {
   pattern: PatternData | null
-  textureUrl: string | null
-  baseMesh: THREE.Mesh | null      // 底图色 mesh（略靠内，scale 1.005）
+  baseMesh: THREE.Mesh | null      // 底图色 mesh（略靠内）
   baseMaterial: THREE.MeshPhysicalMaterial | null
-  patternMesh: THREE.Mesh | null   // 纹样贴图 mesh（略靠外，scale 1.010）
+  patternMesh: THREE.Mesh | null   // 纹样贴图 mesh（略靠外）
   patternMaterial: THREE.MeshPhysicalMaterial | null
   baseId: string  // 每个 band 独立的底图釉色
 }
@@ -29,11 +34,10 @@ class GlazeApp {
   private potteryMaterial!: THREE.MeshPhysicalMaterial
   private potteryProfile: number[] = []
   private heightOffsets: number[] = []
-  private selectedBand: string = 'belly'
+  private selectedBand: string = activeOrder?.band.id ?? 'belly'
   private bandStates: Map<string, BandState> = new Map()
   private patternOpacity = 0.7
   private currentCategory = 'all'
-  private customTextureUrl: string | null = null
   private textureCache: Map<string, THREE.Texture> = new Map()
   private textureLoader: THREE.TextureLoader = new THREE.TextureLoader()
   // 双层选择：底图（全局）+ 纹样（按 band）
@@ -53,13 +57,19 @@ class GlazeApp {
     this.createPottery()
     this.setupEvents()
     this.renderBandSelector()
+    this.updatePatternInfo()
+    this.currentBaseId = this.bandStates.get(this.selectedBand)?.baseId ?? 'raw'
+    this.updateOpacityForBand()
     this.renderBaseGrid()
     this.renderPatternList()
+    this.refreshChecklist()
     this.animate()
   }
 
   private setupScene() {
     this.scene = new THREE.Scene()
+    lightStudio(this.scene)
+    this.scene.environmentIntensity = .48
   }
 
   private setupCamera() {
@@ -69,7 +79,7 @@ class GlazeApp {
       0.1,
       1000
     )
-    this.camera.position.set(0, 0, 5)
+    this.camera.position.set(0, 1.86, 5)
   }
 
   private setupRenderer() {
@@ -79,7 +89,7 @@ class GlazeApp {
       antialias: true,
       alpha: true
     })
-    this.renderer.setSize(canvas.clientWidth, canvas.clientHeight)
+    this.renderer.setSize(canvas.clientWidth, canvas.clientHeight,false)
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, getPerfTier().pixelRatioCap))
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping
     this.renderer.toneMappingExposure = 1.0
@@ -109,7 +119,9 @@ class GlazeApp {
   private setupControls() {
     this.controls = new OrbitControls(this.camera, this.renderer.domElement)
     this.controls.enableDamping = true
-    this.controls.dampingFactor = 0.05
+    this.controls.dampingFactor = .22
+    this.controls.rotateSpeed=.85
+    this.controls.mouseButtons.RIGHT=THREE.MOUSE.ROTATE
     this.controls.minDistance = 2
     this.controls.maxDistance = 8
     // 限制极角：防止翻转到底部看不到模型
@@ -152,10 +164,11 @@ class GlazeApp {
         patternOrigin: state.pattern?.dynasty || '',
         opacity: state.patternMaterial?.opacity ?? this.patternOpacity,
         baseId: state.baseId,
-        patternImage: state.pattern?.image || state.textureUrl || undefined,
+        patternImage: state.pattern?.image,
       }
     }
     saveSession({ bands })
+    this.refreshChecklist()
   }
 
   private createPottery() {
@@ -165,7 +178,8 @@ class GlazeApp {
     const session = loadSession()
     const shapeName = session?.shape || 'bottle'
     const preset = shapePresets[shapeName]
-    const totalHeight = (preset ? preset.height : 2.4) * 0.7  // 统一缩放 0.7
+    const totalHeight = (preset ?? shapePresets.bottle).height * 0.7
+    this.controls.target.y = (totalHeight + (this.heightOffsets.at(-1) ?? 0)*.7)*.5  // 统一缩放 0.7
     const profileLength = this.potteryProfile.length
     // 确保偏移数组与 profile 同长度
     while (this.heightOffsets.length < profileLength) this.heightOffsets.push(0)
@@ -178,8 +192,7 @@ class GlazeApp {
       points.push(new THREE.Vector2(this.potteryProfile[i] * 0.7, baseY + offsetY))
     }
 
-    const geometry = new THREE.LatheGeometry(points, 64)
-    geometry.computeVertexNormals()
+    const geometry = vesselGeometry(points,64)
 
     // 从 session 读用户在拉坯页选的陶土颜色，再让"底图釉色"覆盖（如果有）
     if (session?.glazeBaseId) {
@@ -195,32 +208,15 @@ class GlazeApp {
         : 0x885342
     }
 
-    this.potteryMaterial = new THREE.MeshPhysicalMaterial({
-      color: bodyColor,
-      roughness: 0.75,
-      metalness: 0.02,
-      clearcoat: 0.08,
-      clearcoatRoughness: 0.8,
-      sheen: 0.15,
-      sheenRoughness: 0.7,
-      sheenColor: new THREE.Color(0xCCAA88),
-      envMapIntensity: 0.3,
-      side: THREE.DoubleSide
-    })
-
+    this.potteryMaterial = porcelain(activeOrder ? 0xecd9b8 : bodyColor)
+    this.potteryMaterial.clearcoat=.24
+    this.potteryMaterial.roughness=.5
+    this.potteryMaterial.envMapIntensity=.46
     const mesh = new THREE.Mesh(geometry, this.potteryMaterial)
     mesh.name = 'potteryBody'
     mesh.castShadow = true
     this.pottery.add(mesh)
 
-    // 底部封口 - 用 CircleGeometry 盖住底部
-    const bottomRadius = this.potteryProfile[0] * 0.7
-    const bottomGeom = new THREE.CircleGeometry(bottomRadius, 64)
-    bottomGeom.rotateX(-Math.PI / 2) // 水平朝上
-    const bottomMesh = new THREE.Mesh(bottomGeom, this.potteryMaterial)
-    bottomMesh.position.y = 0
-    bottomMesh.name = 'potteryBottom'
-    this.pottery.add(bottomMesh)
 
     // 为每个层级创建独立的几何体（用于纹样贴图）
     // 动态计算 band 索引范围：bandConfigs 基于 17 点 profile，
@@ -228,17 +224,7 @@ class GlazeApp {
     for (const band of bandConfigs) {
       const startIdx = Math.round((band.pointStart / 16) * (profileLength - 1))
       const endIdx = Math.min(Math.round((band.pointEnd / 16) * (profileLength - 1)), profileLength - 1)
-      const bandPoints: THREE.Vector2[] = []
-      for (let i = startIdx; i <= endIdx; i++) {
-        const baseY = (i / (profileLength - 1)) * totalHeight
-        const offsetY = (this.heightOffsets[i] || 0) * 0.7
-        bandPoints.push(new THREE.Vector2(this.potteryProfile[i] * 0.7, baseY + offsetY))
-      }
-
-      // 至少需要2个点才能创建 LatheGeometry
-      if (bandPoints.length >= 2) {
-        const bandGeometry = new THREE.LatheGeometry(bandPoints, 64)
-        bandGeometry.computeVertexNormals()
+      if (endIdx > startIdx) {
 
         const baseGlaze = findGlazeBase(this.currentBaseId)
 
@@ -252,8 +238,8 @@ class GlazeApp {
           side: THREE.DoubleSide,
           depthWrite: false,
         })
-        const baseMesh = new THREE.Mesh(bandGeometry, baseMaterial)
-        baseMesh.scale.set(1.005, 1.0, 1.005)
+        const baseMesh = new THREE.Mesh(bandGeometry(geometry,startIdx,endIdx,'base',band.id==='rim'), baseMaterial)
+        baseMesh.renderOrder = 1
         baseMesh.name = `band_base_${band.id}`
         this.pottery.add(baseMesh)
 
@@ -264,14 +250,13 @@ class GlazeApp {
           opacity: 0,
           depthWrite: false,
         })
-        const patternMesh = new THREE.Mesh(bandGeometry.clone(), patternMaterial)
-        patternMesh.scale.set(1.010, 1.0, 1.010)
+        const patternMesh = new THREE.Mesh(bandGeometry(geometry,startIdx,endIdx,'pattern',band.id==='rim'), patternMaterial)
+        patternMesh.renderOrder = 2
         patternMesh.name = `band_pattern_${band.id}`
         this.pottery.add(patternMesh)
 
         this.bandStates.set(band.id, {
           pattern: null,
-          textureUrl: null,
           baseMesh,
           baseMaterial,
           patternMesh,
@@ -285,7 +270,7 @@ class GlazeApp {
 
     // 茶壶有壶嘴 + 壶柄，加上来
     if (shapeName === 'teapot') {
-      createTeapotExtras(this.pottery, this.potteryMaterial, totalHeight, 0.7)
+      createTeapotExtras(this.pottery, this.potteryMaterial, totalHeight, 0.7, this.potteryProfile, this.heightOffsets)
     }
 
     // 如果 session 里已有 bands（开窑后回来 / 跨页），把它们恢复到 3D 上
@@ -335,7 +320,7 @@ class GlazeApp {
     if (!session.bands) return
     for (const [bandId, applied] of Object.entries(session.bands)) {
       if (!applied.patternId) continue
-      const pattern = PATTERNS.find(p => p.id === applied.patternId)
+      const pattern = PATTERNS.find(p => p.id === applied.patternId && ledger().unlocked.includes(p.id))
       if (!pattern) continue
       this.patternOpacity = applied.opacity
       this.applyPatternToBand(bandId, pattern)
@@ -343,7 +328,7 @@ class GlazeApp {
   }
 
   /** 为指定层级应用纹样（仅影响纹样层，底图层独立） */
-  private applyPatternToBand(bandId: string, pattern: BandState['pattern'], textureUrl?: string) {
+  private applyPatternToBand(bandId: string, pattern: BandState['pattern']) {
     const state = this.bandStates.get(bandId)
     if (!state || !state.patternMesh) return
 
@@ -363,7 +348,6 @@ class GlazeApp {
       })
       state.patternMesh.material = invisibleMat
       state.pattern = null
-      state.textureUrl = null
       this.updateBandSelector()
       this.updatePatternInfo()
       this.persistBandsToSession()
@@ -371,58 +355,29 @@ class GlazeApp {
     }
 
     state.pattern = pattern
-    state.textureUrl = textureUrl || null
 
-    // 确定贴图来源：自定义上传 > 预设纹样图片
-    const imageUrl = textureUrl || pattern.image
+    const imageUrl = pattern.image
 
-    if (imageUrl) {
-      // 使用缓存的纹理贴图
-      const cached = this.textureCache.get(imageUrl)
-      if (cached) {
-        state.patternMaterial = new THREE.MeshPhysicalMaterial({
-          map: cached,
-          roughness: 0.75,
-          metalness: 0.0,
-          transparent: true,
-          opacity: this.patternOpacity,
-          side: THREE.FrontSide,
-          depthWrite: false,
-        })
-        state.patternMesh.material = state.patternMaterial
-      } else {
-        this.textureLoader.load(imageUrl, (texture) => {
-          texture.wrapS = THREE.RepeatWrapping
-          texture.wrapT = THREE.ClampToEdgeWrapping
-          texture.repeat.set(4, 1)
-          texture.colorSpace = THREE.SRGBColorSpace
-          this.textureCache.set(imageUrl, texture)
-          state.patternMaterial = new THREE.MeshPhysicalMaterial({
-            map: texture,
-            roughness: 0.75,
-            metalness: 0.0,
-            transparent: true,
-            opacity: this.patternOpacity,
-            side: THREE.FrontSide,
-            depthWrite: false,
-          })
-          if (state.patternMesh) state.patternMesh.material = state.patternMaterial
-        })
-      }
-    } else {
-      // 无图片的兜底：纯色半透明叠加
-      state.patternMaterial = new THREE.MeshPhysicalMaterial({
-        color: 0xcccccc,
-        roughness: 0.9,
-        metalness: 0.0,
-        transparent: true,
-        opacity: this.patternOpacity,
-        side: THREE.FrontSide,
-        depthWrite: false,
+    const cached = imageUrl ? this.textureCache.get(imageUrl) : undefined
+    const material = new THREE.MeshPhysicalMaterial({
+      map: cached ?? null, roughness: .75, transparent:true, opacity:this.patternOpacity,
+      depthWrite:false, side:THREE.FrontSide,
+    })
+    state.patternMaterial = material
+    state.patternMesh.material = material
+    if (imageUrl && !cached) {
+      material.visible=false
+      this.textureLoader.load(imageUrl,texture=>{
+        if (state.patternMaterial!==material) { texture.dispose(); return }
+        texture.wrapS=THREE.RepeatWrapping
+        texture.wrapT=THREE.ClampToEdgeWrapping
+        texture.colorSpace=THREE.SRGBColorSpace
+        this.textureCache.set(imageUrl,texture)
+        material.map=texture
+        material.needsUpdate=true
+        material.visible=true
       })
-      state.patternMesh.material = state.patternMaterial
     }
-
     this.updateBandSelector()
     this.updatePatternInfo()
     this.persistBandsToSession()
@@ -448,19 +403,12 @@ class GlazeApp {
 
     const p = state.pattern
     const previewBg = p.image
-      ? `background-image: url('${p.image}'); background-size: cover; background-position: center;`
+      ? `background-image: url('${p.image}'); background-size: contain; background-repeat: no-repeat; background-position: center;`
       : `background: ${p.dynasty || '#888'};`
     infoArea.innerHTML = `
-      <div style="color: #DAA520; font-size: 11px; margin-bottom: 10px;">层级：${bandConfig?.name || ''}</div>
+      <div class="pattern-info-name">${p.dynasty} · ${p.name}</div>
       <div class="pattern-info-preview" style="${previewBg}"></div>
-      <div class="pattern-info-name">${p.name}</div>
-      <div class="pattern-info-desc">${p.dynasty}代纹样</div>
-      <div class="pattern-info-origin">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M3 21h18M5 21V7l8-4 8 4v14M9 21v-6h6v6"/>
-        </svg>
-        ${p.dynasty}
-      </div>
+      <div class="pattern-info-desc">${stories[p.id]?.[1] ?? '自选纹样'}</div>
     `
   }
 
@@ -498,11 +446,17 @@ class GlazeApp {
       `
     }).join('')
 
-    // 绑定点击事件
+    const nameEl = document.getElementById('currentBandName')
+    if (nameEl) nameEl.textContent = bandConfigs.find(b=>b.id===this.selectedBand)?.name ?? ''
     container.querySelectorAll('.band-item').forEach(item => {
       item.addEventListener('click', () => {
         const bandId = (item as HTMLElement).dataset.band || ''
         this.selectedBand = bandId
+        if (activeOrder) {
+          document.querySelectorAll<HTMLElement>('.category-tab').forEach(tab=>tab.classList.toggle('active',tab.dataset.category==='all'))
+          this.renderPatternList('all')
+          this.refreshChecklist()
+        }
         this.renderBandSelector()
         this.updatePatternInfo()
         this.updateOpacityForBand()
@@ -510,13 +464,11 @@ class GlazeApp {
         const bs = this.bandStates.get(bandId)
         if (bs?.baseId) {
           this.currentBaseId = bs.baseId
+          if(activeOrder) this.renderBaseGrid()
           document.querySelectorAll('.base-card').forEach(c => c.classList.remove('active'))
           document.querySelector(`.base-card[data-base-id="${bs.baseId}"]`)?.classList.add('active')
         }
-        // 同步右侧当前层级名称
-        const nameEl = document.getElementById('currentBandName')
-        const bandCfg = bandConfigs.find(b => b.id === bandId)
-        if (nameEl && bandCfg) nameEl.textContent = bandCfg.name
+
       })
     })
   }
@@ -568,11 +520,13 @@ class GlazeApp {
     const slider = document.getElementById('opacitySlider') as HTMLInputElement
     const valueEl = document.getElementById('opacityValue')
 
-    if (state?.patternMaterial) {
+    if (state?.pattern && state.patternMaterial) {
+      this.patternOpacity = state.patternMaterial.opacity
       const opacityPercent = Math.round(state.patternMaterial.opacity * 100)
       if (slider) slider.value = String(opacityPercent)
       if (valueEl) valueEl.textContent = opacityPercent + '%'
     } else {
+      this.patternOpacity = .7
       if (slider) slider.value = '70'
       if (valueEl) valueEl.textContent = '70%'
     }
@@ -589,21 +543,33 @@ class GlazeApp {
     }
   }
 
-  /** 渲染底图 grid（12 个传统釉色） */
+  /** 渲染底釉色板 */
   private renderBaseGrid(): void {
     const grid = document.getElementById('baseGrid')
     if (!grid) return
-    grid.innerHTML = GLAZE_BASES.map(base => `
-      <div class="base-card ${base.id === this.currentBaseId ? 'active' : ''}" data-base-id="${base.id}" title="${base.desc ?? ''}">
-        <div class="base-swatch" style="background: ${base.color};"></div>
-        <div class="base-name">${base.name}</div>
+    const target=activeOrder?.layers.find(layer=>layer.band.id===this.selectedBand)?.glaze.id
+    const choices=[...GLAZE_BASES]
+    if(target) choices.sort((a,b)=>Number(b.id===target)-Number(a.id===target))
+    grid.scrollTop=0
+    grid.innerHTML = (atBooth?choices.slice(0,6):choices).map(base => `
+      <div class="base-card ${base.id===target?'recommended':''} ${base.id === this.currentBaseId ? 'active' : ''}" data-base-id="${base.id}" title="${base.desc ?? ''}">
+        <div class="base-swatch" style="background: #${Number(base.color).toString(16).padStart(6,'0')};"></div>
+        <div class="base-name">${base.id===target?'◆ ':''}${base.name}</div>
       </div>
     `).join('')
 
     grid.querySelectorAll('.base-card').forEach(card => {
       card.addEventListener('click', () => {
         const id = card.getAttribute('data-base-id')
-        if (id) this.applyBase(id)
+        if(id){
+          this.applyBase(id)
+          if(activeOrder){
+            const next=activeOrder.layers.find(l=>this.bandStates.get(l.band.id)?.pattern?.id!==l.pattern.id)
+            if(next && next.band.id!==this.selectedBand && this.bandStates.get(this.selectedBand)?.pattern){
+              document.querySelector<HTMLButtonElement>('[data-requirement="'+next.band.id+'"]')?.click()
+            }
+          }
+        }
       })
     })
   }
@@ -633,7 +599,7 @@ class GlazeApp {
             roughness: 0.45,
             metalness: 0.05,
             transparent: true,
-            opacity: 0.95,
+            opacity: base.id === 'raw' ? 0 : 0.95,
             side: THREE.DoubleSide,
           })
           bs.baseMesh.material = bs.baseMaterial
@@ -652,7 +618,7 @@ class GlazeApp {
             roughness: 0.45,
             metalness: 0.05,
             transparent: true,
-            opacity: 0.95,
+            opacity: base.id === 'raw' ? 0 : 0.95,
             side: THREE.DoubleSide,
           })
           bs.baseMesh.material = bs.baseMaterial
@@ -671,26 +637,27 @@ class GlazeApp {
       this.potteryMaterial.needsUpdate = true
     }
 
-    saveSession({ glazeBaseId: baseId })
+    this.persistBandsToSession()
+    if (!this.selectedBand) saveSession({ glazeBaseId: baseId })
   }
 
   /** 切换"底图 / 纹样"顶级 tab */
   private switchLayer(layer: 'base' | 'pattern'): void {
     this.currentLayer = layer
+    if(activeOrder) this.refreshChecklist()
     document.querySelectorAll('.layer-tab').forEach(tab => {
       tab.classList.toggle('active', tab.getAttribute('data-layer') === layer)
     })
     const basePanel = document.getElementById('basePanel')
     const patternPanel = document.getElementById('patternPanel')
-    if (basePanel) basePanel.style.display = layer === 'base' ? 'block' : 'none'
-    if (patternPanel) patternPanel.style.display = layer === 'pattern' ? 'block' : 'none'
+    if (basePanel) basePanel.style.display = layer === 'base' ? 'flex' : 'none'
+    if (patternPanel) patternPanel.style.display = layer === 'pattern' ? 'flex' : 'none'
   }
 
   /** 渲染纹样列表 */
   private renderPatternList(category: string = 'all') {
     const list = document.getElementById('patternList')
     const noneItem = document.getElementById('noneItem')
-    const customArea = document.getElementById('customUploadArea')
     if (!list) return
 
     this.currentCategory = category
@@ -698,35 +665,70 @@ class GlazeApp {
     if (noneItem) {
       noneItem.classList.toggle('visible', category === 'none')
     }
-    if (customArea) {
-      customArea.classList.toggle('visible', category === 'custom')
-    }
 
-    if (category === 'none' || category === 'custom') {
+    if (category === 'none') {
       list.innerHTML = ''
       return
     }
 
-    const filtered = category === 'all'
-      ? PATTERNS
-      : PATTERNS.filter(p => p.category === category)
+    const unlocked = ledger().unlocked
+    const filtered = PATTERNS.filter(p => unlocked.includes(p.id) && (category === 'all' || p.category === category))
+    const requested = activeOrder ? activeOrder.layers.find(layer=>layer.band.id===this.selectedBand)?.pattern.id : undefined
+    if (requested) filtered.sort((a,b)=>Number(b.id===requested)-Number(a.id===requested))
 
-    list.innerHTML = filtered.map(pattern => `
+    list.scrollTop=0
+    list.innerHTML = (atBooth?filtered.slice(0,6):filtered).map(pattern => `
       <div class="pattern-item" data-id="${pattern.id}">
-        <div class="pattern-preview" style="background-image: url('${pattern.thumb}'); background-size: cover; background-position: center;"></div>
-        <div class="pattern-name">${pattern.name}</div>
+        <div class="pattern-preview" style="background-image: url('${pattern.thumb}'); background-size: contain; background-repeat: no-repeat; background-position: center;"></div>
+        <div class="pattern-name">${pattern.id===requested?'◆ ':''}${pattern.name}</div>
       </div>
     `).join('')
 
+    if (!filtered.length) list.innerHTML = '<a href="/#book" style="grid-column:1/-1;color:#ffe2a5">尚未解锁此时期纹样 · 去图鉴</a>'
     list.querySelectorAll('.pattern-item').forEach(item => {
       item.addEventListener('click', () => {
         const id = item.getAttribute('data-id')
         const pattern = PATTERNS.find(p => p.id === id)
         if (pattern) {
           this.applyPatternToBand(this.selectedBand, pattern)
+          if(requested) this.switchLayer('base')
         }
       })
     })
+  }
+
+  private refreshChecklist() {
+    const box = document.getElementById('orderChecklist')
+    if (!box) return
+    if (!activeOrder) {
+      box.innerHTML = '<a href="/#book">已解锁 '+ledger().unlocked.length+' / '+PATTERNS.length+' · 查看纹样图鉴</a>'
+      return
+    }
+    const piece = loadSession()
+    if (!piece) return
+    const {checks,similarity}=evaluate(activeOrder,piece)
+    box.innerHTML = '<strong>委托用料 · 器型 '+similarity+'%</strong>'
+    const done=checks.every(c=>c.motif && c.color)
+    const link=document.querySelector<HTMLAnchorElement>('.page-footer a.btn')
+    if(link){
+      link.textContent=done?'纹样齐备 · 去开窑 →':'去开窑'
+      link.classList.toggle('ready-kiln',done)
+    }
+    const guide=document.createElement('small')
+    guide.textContent=done?'已完成全部装饰，可开窑':this.currentLayer==='base'?'选 ◆ 底图配色，再做下一层':'点选下方装饰层，再选左侧 ◆ 纹样'
+    box.append(guide)
+    for (const item of checks) {
+      const button = document.createElement('button')
+      button.classList.toggle('current',this.selectedBand===item.band.id)
+      button.dataset.requirement=item.band.id
+      button.innerHTML='<img src="'+item.pattern.thumb+'" alt=""><span>'+item.band.name+' · '+item.pattern.name+
+        (item.motif?' ✓':'')+'<br>'+item.glaze.name+(item.color?' ✓':'')+'</span>'
+      button.onclick=()=>{
+        document.querySelector<HTMLElement>('.band-item[data-band="'+item.band.id+'"]')?.click()
+        this.switchLayer(item.motif ? 'base':'pattern')
+      }
+      box.append(button)
+    }
   }
 
   private setupEvents() {
@@ -756,58 +758,6 @@ class GlazeApp {
       })
     }
 
-    // 自定义上传
-    const uploadZone = document.getElementById('uploadZone')
-    const fileInput = document.getElementById('fileInput') as HTMLInputElement
-    if (uploadZone && fileInput) {
-      uploadZone.addEventListener('click', () => {
-        fileInput.click()
-      })
-
-      uploadZone.addEventListener('dragover', (e) => {
-        e.preventDefault()
-        uploadZone.classList.add('drag-over')
-      })
-
-      uploadZone.addEventListener('dragleave', () => {
-        uploadZone.classList.remove('drag-over')
-      })
-
-      uploadZone.addEventListener('drop', (e) => {
-        e.preventDefault()
-        uploadZone.classList.remove('drag-over')
-        const files = (e as DragEvent).dataTransfer?.files
-        if (files && files.length > 0) {
-          this.handleFileUpload(files[0])
-        }
-      })
-
-      fileInput.addEventListener('change', () => {
-        const files = fileInput.files
-        if (files && files.length > 0) {
-          this.handleFileUpload(files[0])
-        }
-      })
-    }
-
-    // 应用自定义纹样按钮
-    const applyCustomBtn = document.getElementById('applyCustomBtn')
-    if (applyCustomBtn) {
-      applyCustomBtn.addEventListener('click', () => {
-        if (this.customTextureUrl) {
-          const customPattern: PatternData = {
-            id: 'custom',
-            name: '自定义纹样',
-            category: 'custom',
-            dynasty: '个人创作',
-            image: this.customTextureUrl,
-            thumb: this.customTextureUrl,
-          }
-          this.applyPatternToBand(this.selectedBand, customPattern, this.customTextureUrl)
-        }
-      })
-    }
-
     // 透明度滑块
     const opacitySlider = document.getElementById('opacitySlider')
     const opacityValue = document.getElementById('opacityValue')
@@ -816,48 +766,6 @@ class GlazeApp {
         const value = parseInt((opacitySlider as HTMLInputElement).value)
         opacityValue.textContent = value + '%'
         this.setOpacity(value)
-      })
-    }
-
-    // AIGC标签
-    document.querySelectorAll('.style-tag').forEach(tag => {
-      tag.addEventListener('click', () => {
-        document.querySelectorAll('.style-tag').forEach(t => t.classList.remove('active'))
-        tag.classList.add('active')
-        const input = document.getElementById('aigcInput') as HTMLTextAreaElement
-        if (input) input.placeholder = `生成${tag.textContent}风格纹样...`
-      })
-    })
-
-    // AIGC标签页
-    document.querySelectorAll('.aigc-tab').forEach(tab => {
-      tab.addEventListener('click', () => {
-        document.querySelectorAll('.aigc-tab').forEach(t => t.classList.remove('active'))
-        tab.classList.add('active')
-        const tabName = tab.getAttribute('data-tab')
-        const input = document.getElementById('aigcInput') as HTMLTextAreaElement
-        if (tabName === 'style') {
-          input.placeholder = '选择下方风格标签...'
-          input.rows = 2
-        } else {
-          input.placeholder = '输入纹样描述（限32字）...'
-          input.rows = 3
-        }
-      })
-    })
-
-    // 生成按钮
-    const generateBtn = document.getElementById('generateBtn')
-    if (generateBtn) {
-      generateBtn.addEventListener('click', () => {
-        const input = document.getElementById('aigcInput') as HTMLTextAreaElement
-        if (input && input.value) {
-          generateBtn.textContent = '生成中...'
-          setTimeout(() => {
-            generateBtn.textContent = '生成纹样'
-            alert('AIGC纹样生成功能演示：\n\n已生成3张候选纹样，请选择一张应用到当前层级。\n\n（实际需要接入AI模型服务）')
-          }, 1500)
-        }
       })
     }
 
@@ -893,50 +801,32 @@ class GlazeApp {
     this.onResize()
   }
 
-  private handleFileUpload(file: File) {
-    if (!file.type.startsWith('image/')) {
-      alert('请上传图片文件（JPG/PNG）')
-      return
-    }
-
-    if (file.size > 10 * 1024 * 1024) {
-      alert('图片大小不能超过10MB')
-      return
-    }
-
-    const reader = new FileReader()
-    reader.onload = (e) => {
-      const dataUrl = e.target?.result as string
-      this.customTextureUrl = dataUrl
-
-      const previewImg = document.getElementById('previewImg') as HTMLImageElement
-      const previewName = document.getElementById('previewName')
-      const uploadPreview = document.getElementById('uploadPreview')
-
-      if (previewImg) previewImg.src = dataUrl
-      if (previewName) previewName.textContent = file.name
-      if (uploadPreview) uploadPreview.classList.add('visible')
-    }
-    reader.readAsDataURL(file)
-  }
-
   private onResize() {
     const container = document.querySelector('.pottery-preview')
     if (container) {
       const width = container.clientWidth
       const height = container.clientHeight
+      if(!width || !height) return
       this.camera.aspect = width / height
+      if(width<=760 && window.innerHeight>window.innerWidth){
+        const extent=new THREE.Box3().setFromObject(this.pottery).getSize(new THREE.Vector3())
+        const span=Math.max(extent.x,extent.z)
+        const view=Math.max(extent.y*1.28,span*1.18/this.camera.aspect,span*.72)
+        const distance=view/(2*Math.tan(Math.PI/8))+span*.28
+        this.camera.position.set(0,this.controls.target.y+distance*.13,distance)
+        this.controls.minDistance=distance*.6
+        this.controls.maxDistance=distance*2
+        this.controls.update()
+      }
       this.camera.updateProjectionMatrix()
-      this.renderer.setSize(width, height)
+      this.renderer.setSize(width, height,false)
     }
   }
 
   private animate() {
     requestAnimationFrame(() => this.animate())
 
-    if (this.pottery) {
-      this.pottery.rotation.y += 0.005
-    }
+
 
     this.controls.update()
     this.renderer.render(this.scene, this.camera)
@@ -944,5 +834,5 @@ class GlazeApp {
 }
 
 // 启动应用
-initAuth()
+
 new GlazeApp()

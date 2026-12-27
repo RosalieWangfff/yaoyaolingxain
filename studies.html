@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>试纹六品 · 窑窑领先</title>
+<link rel="stylesheet" href="/src/index.css">
+<link rel="stylesheet" href="/src/studies.css">
+<link rel="icon" href="/kiln-mark.svg">
+</head>
+<body>
+<header class="flex items-center justify-between"><a href="./index.html">←　回陶坊</a><h1>试 纹 六 品</h1><button id="toggle">六器合观</button></header>
+<main>
+  <section id="stage"><div id="turn"></div><p class="text-center">拖动旋转　·　滚轮缩放　·　<button id="reset">复位</button></p></section>
+  <aside>
+    <div aria-live="polite"><small id="era"></small><h2></h2><p id="detail"></p><a id="source" target="_blank" rel="noopener noreferrer" class="inline-block text-sm text-amber-200/80 hover:underline"></a></div>
+    <nav class="grid grid-cols-3 gap-3" aria-label="试选纹样"></nav>
+    <div id="shape" class="flex gap-3"><button data-shape="bottle">长颈瓶</button><button data-shape="cup">直身杯</button><button data-shape="bowl">敞口碗</button></div>
+    <p id="note">工坊新绘　·　试样不写入窑藏</p>
+  </aside>
+</main>
+<section id="overview" hidden></section>
+<script type="module" src="/src/studies.ts"></script>
+</body></html>

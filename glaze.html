@@ -1,12 +1,10 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+  <link rel="icon" href="/kiln-mark.svg">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>上釉 - 窑窑领先</title>
-  <link rel="preconnect" href="https://fonts.googleapis.cn">
-  <link rel="preconnect" href="https://fonts.gstatic.cn" crossorigin>
-  <link href="https://fonts.googleapis.cn/css2?family=Noto+Serif+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/src/index.css">
   <style>
     * {
@@ -33,7 +31,7 @@
     .page-background {
       position: absolute;
       inset: 0;
-      background-image: url('https://code.coze.cn/api/sandbox/coze_coding/file/proxy?expire_time=-1&file_path=assets%2Fimage.png&nonce=44ef6c10-3479-4d31-bd9f-a43dce7b23c5&project_id=7631566792334393407&sign=cdc033cb3a251d17903660af47fd18eb4780414bbfa53c40df51b2947cb67b69');
+      background-image: url('/workbench.png');
       background-size: cover;
       background-position: center;
       z-index: 1;
@@ -508,7 +506,15 @@
       position: relative;
     }
 
+    .pottery-preview {min-width:0;user-select:none}
+    .preview-hint {pointer-events:none}
+    #baseGrid, #patternList {min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;grid-auto-rows:max-content}
+    #baseGrid::-webkit-scrollbar,#patternList::-webkit-scrollbar {width:7px}
+    #baseGrid::-webkit-scrollbar-thumb,#patternList::-webkit-scrollbar-thumb {background:#bd985b99}
+    #pottery-canvas:active {cursor:grabbing}
     #pottery-canvas {
+      cursor:grab;
+      display:block;
       width: 100%;
       height: 100%;
     }
@@ -682,100 +688,6 @@
       padding: 30px 0;
     }
 
-    /* 自定义上传 */
-    .custom-upload-area {
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      padding: 20px 16px;
-      text-align: center;
-    }
-
-    .custom-upload-area.visible {
-      display: flex;
-    }
-
-    .upload-zone {
-      width: 100%;
-      border: 2px dashed rgba(218, 165, 32, 0.4);
-      border-radius: 12px;
-      padding: 30px 16px;
-      cursor: pointer;
-      transition: all 0.3s;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .upload-zone:hover {
-      border-color: #DAA520;
-      background: rgba(218, 165, 32, 0.08);
-    }
-
-    .upload-zone.drag-over {
-      border-color: #DAA520;
-      background: rgba(218, 165, 32, 0.15);
-    }
-
-    .upload-icon {
-      width: 40px;
-      height: 40px;
-      color: rgba(218, 165, 32, 0.6);
-    }
-
-    .upload-text {
-      font-size: 12px;
-      color: rgba(255, 248, 240, 0.7);
-    }
-
-    .upload-hint {
-      font-size: 10px;
-      color: rgba(255, 248, 240, 0.4);
-    }
-
-    .upload-preview {
-      margin-top: 14px;
-      display: none;
-    }
-
-    .upload-preview.visible {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .upload-preview img {
-      width: 100%;
-      height: 48px;
-      border-radius: 6px;
-      object-fit: cover;
-      border: 1px solid rgba(218, 165, 32, 0.4);
-    }
-
-    .upload-preview-name {
-      font-size: 10px;
-      color: rgba(255, 248, 240, 0.6);
-    }
-
-    .apply-custom-btn {
-      margin-top: 10px;
-      padding: 8px 20px;
-      border-radius: 8px;
-      background: rgba(218, 165, 32, 0.2);
-      border: 1px solid rgba(218, 165, 32, 0.5);
-      color: #DAA520;
-      font-size: 12px;
-      cursor: pointer;
-      transition: all 0.2s;
-      font-family: inherit;
-    }
-
-    .apply-custom-btn:hover {
-      background: rgba(218, 165, 32, 0.3);
-    }
-
     /* 无纹样选项 */
     .none-item {
       display: none;
@@ -826,106 +738,6 @@
       background: rgba(255, 100, 100, 0.25);
     }
 
-    /* AIGC生成区 */
-    .aigc-section {
-      margin-top: auto;
-    }
-
-    .aigc-tabs {
-      display: flex;
-      gap: 6px;
-      margin-bottom: 10px;
-    }
-
-    .aigc-tab {
-      flex: 1;
-      padding: 7px;
-      border-radius: 8px;
-      font-size: 11px;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid transparent;
-      color: rgba(255, 248, 240, 0.6);
-      cursor: pointer;
-      transition: all 0.2s;
-      text-align: center;
-    }
-
-    .aigc-tab.active {
-      background: rgba(218, 165, 32, 0.2);
-      border-color: rgba(218, 165, 32, 0.5);
-      color: #DAA520;
-    }
-
-    .aigc-input {
-      width: 100%;
-      padding: 8px 10px;
-      border-radius: 8px;
-      border: 1px solid rgba(218, 165, 32, 0.3);
-      background: rgba(255, 255, 255, 0.05);
-      color: #FFF8F0;
-      font-size: 12px;
-      font-family: inherit;
-      resize: none;
-    }
-
-    .aigc-input:focus {
-      outline: none;
-      border-color: #DAA520;
-    }
-
-    .aigc-input::placeholder {
-      color: rgba(255, 248, 240, 0.4);
-    }
-
-    .aigc-style-tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 5px;
-      margin-top: 8px;
-    }
-
-    .style-tag {
-      padding: 3px 9px;
-      border-radius: 12px;
-      font-size: 10px;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      color: rgba(255, 248, 240, 0.6);
-      cursor: pointer;
-      transition: all 0.2s;
-    }
-
-    .style-tag:hover {
-      background: rgba(255, 255, 255, 0.1);
-      border-color: rgba(218, 165, 32, 0.3);
-    }
-
-    .style-tag.active {
-      background: rgba(218, 165, 32, 0.2);
-      border-color: #DAA520;
-      color: #DAA520;
-    }
-
-    .generate-btn {
-      width: 100%;
-      margin-top: 10px;
-      padding: 9px;
-      border-radius: 8px;
-      background: linear-gradient(135deg, #DAA520 0%, #B8860B 100%);
-      border: none;
-      color: #1A0F0A;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.3s;
-      font-family: inherit;
-    }
-
-    .generate-btn:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 4px 15px rgba(218, 165, 32, 0.4);
-    }
-
     /* 动画 */
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(10px); }
@@ -947,21 +759,14 @@
   <link rel="stylesheet" href="/src/polish.css">
 </head>
 <body>
-  <div class="orientation-warning">
-    <svg class="rotate-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-      <rect x="5" y="2" width="14" height="20" rx="2"/>
-      <path d="M10 18h4"/>
-    </svg>
-    <h2>请横屏体验</h2>
-    <p>窑窑领先 · 数字陶瓷工坊<br/>横屏可获得最佳视觉效果</p>
-  </div>
+
   <div id="app">
     <!-- 背景 -->
     <div class="page-background"></div>
 
     <!-- 顶部导航 -->
     <header class="page-header">
-      <a href="/" class="back-btn" target="_top">
+      <a href="/wheel.html" class="back-btn" target="_top">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M19 12H5M12 19l-7-7 7-7"/>
         </svg>
@@ -986,7 +791,7 @@
         <div class="pattern-library-card">
           <div class="panel-header">
             <h2 class="panel-title">釉色与纹样</h2>
-            <div class="panel-subtitle">底图 = 整体釉色 · 纹样 = 按层贴图</div>
+            <div class="panel-subtitle">先选装饰层，再选纹样与底图釉色</div>
           </div>
 
           <!-- 顶级 tab：底图 / 纹样 -->
@@ -1015,7 +820,6 @@
               <button class="category-tab" data-category="song">宋</button>
               <button class="category-tab" data-category="ming">明</button>
               <button class="category-tab" data-category="qing">清</button>
-              <button class="category-tab" data-category="custom">自定义</button>
             </div>
 
             <div class="pattern-list" id="patternList">
@@ -1030,23 +834,6 @@
             <button class="clear-btn" id="clearPatternBtn">清除该层</button>
           </div>
 
-          <!-- 自定义上传 -->
-          <div class="custom-upload-area" id="customUploadArea">
-            <div class="upload-zone" id="uploadZone">
-              <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                <path d="M12 16V4M12 4L8 8M12 4L16 8"/>
-                <path d="M20 16v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2"/>
-              </svg>
-              <div class="upload-text">点击上传或拖拽图片</div>
-              <div class="upload-hint">支持 JPG / PNG，长方形图片更佳</div>
-              <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp" style="display:none">
-            </div>
-            <div class="upload-preview" id="uploadPreview">
-              <img id="previewImg" src="" alt="预览">
-              <div class="upload-preview-name" id="previewName"></div>
-              <button class="apply-custom-btn" id="applyCustomBtn">应用到当前层级</button>
-            </div>
-          </div>
         </div>
       </div>
 
@@ -1054,7 +841,7 @@
       <div class="pottery-preview">
         <canvas id="pottery-canvas"></canvas>
         <div class="preview-hint">
-          拖拽旋转 <span class="key-hint">鼠标</span>
+          拖动器身旋转 · 滚轮缩放
         </div>
       </div>
 
@@ -1087,24 +874,7 @@
           </div>
         </div>
 
-        <!-- AIGC生成 -->
-        <div class="control-card aigc-section">
-          <h3 class="control-title">AI纹样生成</h3>
-          <div class="aigc-tabs">
-            <button class="aigc-tab active" data-tab="style">风格</button>
-            <button class="aigc-tab" data-tab="text">描述</button>
-          </div>
-          <textarea class="aigc-input" id="aigcInput" placeholder="选择下方风格标签..." rows="2"></textarea>
-          <div class="aigc-style-tags" id="styleTags">
-            <span class="style-tag active" data-style="qinghua">元青花</span>
-            <span class="style-tag" data-style="sancai">唐三彩</span>
-            <span class="style-tag" data-style="falan">珐琅彩</span>
-            <span class="style-tag" data-style="jianhua">宋代极简</span>
-            <span class="style-tag" data-style="shanhai">山海经</span>
-            <span class="style-tag" data-style="dunhuang">赛博敦煌</span>
-          </div>
-          <button class="generate-btn" id="generateBtn">生成纹样</button>
-        </div>
+        <div id="orderChecklist"></div>
       </div>
     </main>
 

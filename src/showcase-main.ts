@@ -1,3 +1,5 @@
+import { ArchivedVessel } from './shared/archived-vessel'
+import { lightStudio } from './shared/finishes'
 // ABOUTME: "成品鉴赏"3D 展示页入口
 // ABOUTME: 从 URL ?id=xxx 读 archive 条目，重建用户的陶瓷 + 釉色 + 纹样
 
@@ -8,13 +10,9 @@ import {
   deleteFromArchive,
   type ArchiveEntry,
 } from './shared/session-store'
-import { initAuth, isLoggedIn, getAuthHeaders } from './shared/auth-module'
-import { shapePresets } from './data/shape-presets'
-import { bandConfigs } from './data/band-configs'
+
 import { rarityLabels } from './data/kiln-data'
 import { getPerfTier } from './shared/mobile-detect'
-import { createTeapotExtras } from './shared/teapot-extras'
-import { findGlazeBase } from './data/glaze-bases'
 
 class ShowcaseApp {
   private scene!: THREE.Scene
@@ -38,7 +36,13 @@ class ShowcaseApp {
     this.setupLights()
     this.setupControls()
     this.createPodium()
-    this.createPottery()
+    if(!this.entry) return
+    this.pottery=new ArchivedVessel(this.entry).pottery
+    this.scene.add(this.pottery)
+    const box=new THREE.Box3().setFromObject(this.pottery)
+    box.getCenter(this.controls.target)
+    this.onResize()
+    this.controls.update()
     this.fillInfoPanel()
     this.bindEvents()
     this.animate()
@@ -52,6 +56,8 @@ class ShowcaseApp {
 
   private setupScene() {
     this.scene = new THREE.Scene()
+    lightStudio(this.scene)
+    this.scene.environmentIntensity = .65
     this.scene.fog = new THREE.FogExp2(0x1f120a, 0.05)
   }
 
@@ -153,144 +159,6 @@ class ShowcaseApp {
     this.scene.add(top)
   }
 
-  private createPottery() {
-    if (!this.entry) return
-    this.pottery = new THREE.Group()
-
-    const profile = this.entry.profile
-    const heightOffsets = this.entry.heightOffsets ?? new Array(profile.length).fill(0)
-    const shapeName = this.entry.shape || 'bottle'
-    const preset = shapePresets[shapeName]
-    const totalHeight = (preset ? preset.height : 1.7) * 0.7
-    const scale = 0.7
-
-    // 主陶器
-    const points: THREE.Vector2[] = []
-    for (let i = 0; i < profile.length; i++) {
-      const baseY = (i / (profile.length - 1)) * totalHeight
-      const offsetY = (heightOffsets[i] || 0) * scale
-      points.push(new THREE.Vector2(profile[i] * scale, baseY + offsetY))
-    }
-    const geometry = new THREE.LatheGeometry(points, 96)
-    geometry.computeVertexNormals()
-
-    // 用窑变结果的釉色作为主材质
-    const glazeColor = this.entry.result.glazeColor
-    const rarity = this.entry.result.rarity
-    const isHighRarity = rarity === 'SSR' || rarity === 'UR'
-
-    const mat = new THREE.MeshPhysicalMaterial({
-      color: glazeColor,
-      roughness: isHighRarity ? 0.25 : 0.4,
-      metalness: isHighRarity ? 0.15 : 0.05,
-      clearcoat: isHighRarity ? 0.7 : 0.4,
-      clearcoatRoughness: 0.15,
-      sheen: isHighRarity ? 0.5 : 0.2,
-      sheenRoughness: 0.3,
-      sheenColor: new THREE.Color(0xFFDDCC),
-      envMapIntensity: isHighRarity ? 1.0 : 0.6,
-      side: THREE.DoubleSide
-    })
-
-    const mesh = new THREE.Mesh(geometry, mat)
-    mesh.name = 'potteryMesh'
-    mesh.castShadow = true
-    mesh.receiveShadow = true
-    this.pottery.add(mesh)
-
-    // 底部封口
-    const bottomRadius = profile[0] * scale
-    const bottomGeom = new THREE.CircleGeometry(bottomRadius, 64)
-    bottomGeom.rotateX(-Math.PI / 2)
-    const bottomMesh = new THREE.Mesh(bottomGeom, mat)
-    bottomMesh.position.y = 0
-    this.pottery.add(bottomMesh)
-
-    // 应用 bands 纹样
-    this.applyBands(profile, heightOffsets, totalHeight, scale)
-
-    // 茶壶有壶嘴 + 壶柄
-    if (shapeName === 'teapot') {
-      createTeapotExtras(this.pottery, mat, totalHeight, scale)
-    }
-
-    this.pottery.position.y = 0.04
-    this.scene.add(this.pottery)
-  }
-
-  private applyBands(profile: number[], heightOffsets: number[], totalHeight: number, scale: number) {
-    if (!this.entry?.bands) return
-    const profileLength = profile.length
-    for (const band of bandConfigs) {
-      const applied = this.entry.bands[band.id]
-      // 跳过既没有纹样也没有底图釉色的 band
-      if (!applied) continue
-      const hasPattern = !!applied.patternId
-      const baseGlaze = applied.baseId ? findGlazeBase(applied.baseId) : null
-      const hasBase = baseGlaze && baseGlaze.id !== 'raw'
-      if (!hasPattern && !hasBase) continue
-
-      const startIdx = Math.round((band.pointStart / 16) * (profileLength - 1))
-      const endIdx = Math.min(Math.round((band.pointEnd / 16) * (profileLength - 1)), profileLength - 1)
-      const bandPoints: THREE.Vector2[] = []
-      for (let i = startIdx; i <= endIdx; i++) {
-        const baseY = (i / (profileLength - 1)) * totalHeight
-        const offsetY = (heightOffsets[i] || 0) * scale
-        bandPoints.push(new THREE.Vector2(profile[i] * scale, baseY + offsetY))
-      }
-      if (bandPoints.length < 2) continue
-
-      const bandGeo = new THREE.LatheGeometry(bandPoints, 96)
-      bandGeo.computeVertexNormals()
-
-      // 底图层：显示底图釉色
-      if (hasBase && baseGlaze) {
-        const baseMat = new THREE.MeshPhysicalMaterial({
-          color: baseGlaze.color,
-          roughness: 0.45,
-          metalness: 0.05,
-          transparent: true,
-          opacity: 0.95,
-          side: THREE.DoubleSide,
-        })
-        const baseMesh = new THREE.Mesh(bandGeo, baseMat)
-        baseMesh.scale.set(1.005, 1.0, 1.005)
-        baseMesh.name = `band_base_${band.id}`
-        this.pottery.add(baseMesh)
-      }
-
-      // 纹样层：加载纹样贴图纹理
-      if (hasPattern) {
-        const bandMesh = new THREE.Mesh(bandGeo.clone(), new THREE.MeshPhysicalMaterial({
-          color: 0xffffff,
-          roughness: 0.85,
-          metalness: 0,
-          transparent: true,
-          opacity: applied.opacity,
-          side: THREE.FrontSide,
-          depthWrite: false,
-        }))
-        bandMesh.scale.set(1.010, 1.0, 1.010)
-        bandMesh.name = `band_${band.id}`
-        this.pottery.add(bandMesh)
-
-        // 如果有纹样图片 URL，加载纹理贴图
-        if (applied.patternImage) {
-          const texLoader = new THREE.TextureLoader()
-          texLoader.load(applied.patternImage, (texture) => {
-            texture.wrapS = THREE.RepeatWrapping
-            texture.wrapT = THREE.ClampToEdgeWrapping
-            texture.repeat.set(4, 1)
-            texture.colorSpace = THREE.SRGBColorSpace
-            const mat = bandMesh.material as THREE.MeshPhysicalMaterial
-            mat.map = texture
-            mat.needsUpdate = true
-          })
-        }
-      }
-    }
-  }
-
   private fillInfoPanel() {
     if (!this.entry) return
     const e = this.entry
@@ -327,7 +195,18 @@ class ShowcaseApp {
   }
 
   private onResize() {
-    this.camera.aspect = window.innerWidth / window.innerHeight
+    const w=window.innerWidth,h=window.innerHeight
+    this.camera.clearViewOffset()
+    this.camera.aspect = w/h
+    if(w<=760 && h>w && this.pottery){
+      const extent=new THREE.Box3().setFromObject(this.pottery).getSize(new THREE.Vector3())
+      const span=Math.max(extent.x,extent.z)
+      const distance=Math.max(extent.y*2.2,span*1.28*h/w)/(2*Math.tan(Math.PI/8))+span*.35
+      this.controls.maxDistance=distance*1.6
+      this.camera.position.set(0,this.controls.target.y+.11*distance,distance)
+      this.camera.setViewOffset(w,h,0,.085*h,w,h)
+      this.controls.update()
+    }
     this.camera.updateProjectionMatrix()
     this.renderer.setSize(window.innerWidth, window.innerHeight)
   }
@@ -353,37 +232,13 @@ function showNotFound() {
 }
 
 // 入口
-initAuth()
+
 const params = new URLSearchParams(window.location.search)
 const id = params.get('id')
-const source = params.get('source')
+
 
 if (!id) {
   showNotFound()
-} else if (source === 'cloud' && isLoggedIn()) {
-  // 从云端加载作品
-  const headers = getAuthHeaders()
-  fetch(`/api/works/${encodeURIComponent(id)}`, { headers })
-    .then(res => res.json())
-    .then((data: { work?: { profile: number[]; height_offsets?: number[]; shape_name: string; bands?: unknown; result?: unknown } }) => {
-      if (!data.work) {
-        showNotFound()
-        return
-      }
-      // 转换云端数据为 ArchiveEntry 格式
-      const entry: ArchiveEntry = {
-        id,
-        profile: data.work.profile,
-        heightOffsets: data.work.height_offsets,
-        shape: data.work.shape_name,
-        color: 'clay1',
-        bands: (data.work.bands ?? {}) as ArchiveEntry['bands'],
-        result: (data.work.result || { rarity: 'N', glazeName: '素瓷', glazeSubtitle: '', glazeColor: 0x888888, cultureText: '', cultureOrigin: '' }) as ArchiveEntry['result'],
-        createdAt: Date.now(),
-      }
-      new ShowcaseApp(entry)
-    })
-    .catch(() => showNotFound())
 } else {
   const archive = loadArchive()
   const entry = archive.find(e => e.id === id)

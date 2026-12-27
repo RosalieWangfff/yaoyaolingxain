@@ -72,3 +72,9 @@ Thumbs.db
 # Preview files
 .preview
 .codegraph
+dist-baidu/
+
+# Local reference artwork and submission files
+original-artwork/
+entries/
+.wrangler/

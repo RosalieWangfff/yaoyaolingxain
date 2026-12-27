@@ -1,24 +1,35 @@
+import { resolvePattern } from './data/glaze-patterns'
+import { kilnStory } from './shared/kiln-story'
+import { atBooth } from './shared/booth'
+import { notes } from './data/glaze-notes'
+import { bindBook, discovered } from './shared/glaze-book'
+import { fired } from './shared/fired'
+import { KilnFlame } from './shared/kiln-flame'
+import { lightStudio, finishBands } from './shared/finishes'
+import { bandGeometry,vesselGeometry } from './shared/vessel'
 import * as THREE from 'three'
+import { activeOrder, showDelivery } from './commission-ui'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import {
   type KilnInput,
   type KilnResult,
-  glazeMatrix,
+  recipes,glazeColors,outcome,holds,kilns,
   rarityTable,
-  cultureEggs,
   rarityLabels,
 } from './data/kiln-data'
 import { getPerfTier } from './shared/mobile-detect'
 import { colorConfigs } from './data/color-configs'
 import { shapePresets } from './data/shape-presets'
 import { bandConfigs } from './data/band-configs'
-import { initAuth, isLoggedIn, getAuthHeaders } from './shared/auth-module'
+
 import {
+  saveSession,
   loadSession,
+  loadArchive,
   clearSession,
   addToArchive,
   type PotterySession,
-  type ArchiveEntry,
+
 } from './shared/session-store'
 import { createTeapotExtras } from './shared/teapot-extras'
 import { findGlazeBase } from './data/glaze-bases'
@@ -31,173 +42,72 @@ class KilnApp {
   private renderer!: THREE.WebGLRenderer
   private controls!: OrbitControls
   private pottery!: THREE.Group
-  private kilnChamber!: THREE.Group
-  private fireParticles!: THREE.Points
-  private smokeParticles!: THREE.Points
-  private kilnInput: KilnInput = { clay: 'kaolin', tempCurve: 'slow', atmosphere: 'oxidation' }
-  private animationPhase: 'idle' | 'closing' | 'burning' | 'opening' | 'revealing' | 'done' = 'idle'
-  private phaseTimer = 0
-  private kilnDoor!: THREE.Mesh
-  private potteryMaterial!: THREE.MeshPhysicalMaterial
-  private resultMaterial!: THREE.MeshPhysicalMaterial
-  private kilnSession: PotterySession | null = null
-  private userProfile: number[] = []
 
-  constructor() {
-    this.init()
-  }
+  private preferredAtmosphere:KilnInput['atmosphere']='oxidation'
+  private kilnInput: KilnInput = { glaze:recipes[0].name, cooling:'natural', atmosphere:'oxidation' }
+  private potteryMaterial!:THREE.MeshPhysicalMaterial
+  private resultMaterial?:THREE.MeshPhysicalMaterial
+  private kilnSession:PotterySession|null=null
+  private phase:'idle'|'burning'|'ready'|'opening'|'done'='idle'
+  private root=document.querySelector<HTMLElement>('#firing')!
+  private frame=document.querySelector<HTMLElement>('#kilnCanvas')!
+  private flame=new KilnFlame()
+  private fireLight=new THREE.PointLight(0xff680f,0,15)
+  private started=0
+  private reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+  private spinning=!this.reduced
+  private result?:KilnResult
+  private size=new THREE.Vector3()
+  private lastTime=0
 
-  private init() {
-    this.setupScene()
-    this.setupCamera()
-    this.setupRenderer()
-    this.setupLights()
-    this.setupControls()
-    this.createKiln()
+  constructor(){
+    this.scene=new THREE.Scene()
+    lightStudio(this.scene)
+    this.scene.environmentIntensity=.35
+    const key=new THREE.DirectionalLight(0xffdfbc,1.45)
+    key.position.set(-3,5,4)
+    this.fireLight.position.set(0,.25,2)
+    const edge=new THREE.DirectionalLight(0xffab64,2.1)
+    edge.position.set(4,3,-5)
+    this.scene.add(key,edge,this.fireLight,new THREE.HemisphereLight(0xfff9ed,0x795237,.55))
+    this.camera=new THREE.PerspectiveCamera(40,1,.1,100)
+    this.renderer=new THREE.WebGLRenderer({antialias:true,alpha:true})
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio,getPerfTier().pixelRatioCap))
+    this.renderer.toneMapping=THREE.ACESFilmicToneMapping
+    this.renderer.toneMappingExposure=.95
+    this.frame.append(this.renderer.domElement)
+    this.controls=new OrbitControls(this.camera,this.renderer.domElement)
+    this.controls.enablePan=false
+    this.controls.enableDamping=true
+    this.controls.maxPolarAngle=Math.PI*.68
+    this.controls.addEventListener('start',()=>{this.spinning=false})
     this.createPottery()
-    this.createFireSystem()
+    new THREE.Box3().setFromObject(this.pottery).getSize(this.size)
+    this.fit()
+    new ResizeObserver(()=>this.fit()).observe(this.frame)
+    bindBook()
     this.bindEvents()
-    this.animate()
+    this.describe()
+    this.renderer.setAnimationLoop(time=>this.animate(time))
   }
 
-  private setupScene() {
-    this.scene = new THREE.Scene()
-    this.scene.fog = new THREE.FogExp2(0x1A0F0A, 0.08)
-  }
-
-  private setupCamera() {
-    this.camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 100)
-    this.camera.position.set(0, 1.5, 6)
-  }
-
-  private setupRenderer() {
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false })
-    this.renderer.setSize(window.innerWidth, window.innerHeight)
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, getPerfTier().pixelRatioCap))
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping
-    this.renderer.toneMappingExposure = 0.8
-    this.renderer.setClearColor(0x0A0604)
-
-    const container = document.getElementById('kilnCanvas')!
-    container.appendChild(this.renderer.domElement)
-  }
-
-  private setupLights() {
-    this.scene.add(new THREE.AmbientLight(0x221008, 0.5))
-
-    // 窑内火光（初始微弱）
-    const fireLight = new THREE.PointLight(0xFF6600, 0, 15)
-    fireLight.position.set(0, 1, 0)
-    fireLight.name = 'fireLight'
-    this.scene.add(fireLight)
-
-    // 顶部弱光
-    const topLight = new THREE.DirectionalLight(0xFFE4C4, 0.3)
-    topLight.position.set(0, 5, 3)
-    this.scene.add(topLight)
-  }
-
-  private setupControls() {
-    this.controls = new OrbitControls(this.camera, this.renderer.domElement)
-    this.controls.enableDamping = true
-    this.controls.dampingFactor = 0.05
-    this.controls.target.set(0, 0.5, 0)
-    this.controls.enabled = false // 开窑期间禁用
+  private fit(){
+    const {clientWidth:w,clientHeight:h}=this.frame
+    if(!w || !h) return
+    this.renderer.setSize(w,h,false)
+    this.camera.aspect=w/h
+    const height=this.size.y
+    const width=Math.max(this.size.x,this.size.z)
+    const visible=Math.max(height*1.39,width/(this.camera.aspect*.51))
+    const distance=visible/(2*Math.tan(Math.PI/9))+.16*width
+    this.controls.minDistance=distance*.68
+    this.controls.maxDistance=distance*1.55
+    this.controls.target.set(0,height*.5,0)
+    this.camera.position.set(0,height*.5+distance*.1,distance)
+    // Align the foot with the painted stone shelf for both bowls and tall bottles.
+    this.camera.setViewOffset(w,h,0,-h*(.40-height/(visible*2)),w,h)
     this.controls.update()
   }
-
-  // ========== 窑炉 3D ==========
-
-  private createKiln() {
-    this.kilnChamber = new THREE.Group()
-
-    const kilnMat = new THREE.MeshStandardMaterial({
-      color: 0x5C3A1E,
-      roughness: 0.9,
-      metalness: 0.05,
-    })
-
-    const kilnDarkMat = new THREE.MeshStandardMaterial({
-      color: 0x3A2210,
-      roughness: 0.95,
-      metalness: 0.02,
-    })
-
-    // 窑体 - 半圆柱
-    const bodyGeo = new THREE.CylinderGeometry(2, 2.2, 3, 32, 1, false, 0, Math.PI)
-    const body = new THREE.Mesh(bodyGeo, kilnMat)
-    body.position.y = 1.5
-    body.rotation.y = Math.PI
-    this.kilnChamber.add(body)
-
-    // 窑顶 - 半球
-    const topGeo = new THREE.SphereGeometry(2, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2)
-    const top = new THREE.Mesh(topGeo, kilnDarkMat)
-    top.position.y = 3
-    top.scale.y = 0.5
-    this.kilnChamber.add(top)
-
-    // 窑底
-    const floorGeo = new THREE.CircleGeometry(2.2, 32)
-    const floor = new THREE.Mesh(floorGeo, new THREE.MeshStandardMaterial({ color: 0x2A1A0A, roughness: 0.95 }))
-    floor.rotation.x = -Math.PI / 2
-    floor.position.y = 0.01
-    this.kilnChamber.add(floor)
-
-    // 后墙
-    const backWall = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 3.5), kilnDarkMat)
-    backWall.position.set(0, 1.75, 0)
-    this.kilnChamber.add(backWall)
-
-    // 窑门（可动）
-    const doorGeo = new THREE.PlaneGeometry(3.2, 3)
-    const doorMat = new THREE.MeshStandardMaterial({
-      color: 0x6B4422,
-      roughness: 0.8,
-      metalness: 0.1,
-      side: THREE.DoubleSide,
-    })
-    this.kilnDoor = new THREE.Mesh(doorGeo, doorMat)
-    this.kilnDoor.position.set(0, 1.5, -0.01)
-    this.kilnDoor.name = 'kilnDoor'
-    this.kilnChamber.add(this.kilnDoor)
-
-    // 窑门装饰
-    const frameMat = new THREE.MeshStandardMaterial({ color: 0x4A2E15, roughness: 0.7, metalness: 0.2 })
-    // 左框
-    const leftFrame = new THREE.Mesh(new THREE.BoxGeometry(0.2, 3.2, 0.15), frameMat)
-    leftFrame.position.set(-1.7, 1.6, 0)
-    this.kilnChamber.add(leftFrame)
-    // 右框
-    const rightFrame = new THREE.Mesh(new THREE.BoxGeometry(0.2, 3.2, 0.15), frameMat)
-    rightFrame.position.set(1.7, 1.6, 0)
-    this.kilnChamber.add(rightFrame)
-    // 顶框
-    const topFrame = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.2, 0.15), frameMat)
-    topFrame.position.set(0, 3.1, 0)
-    this.kilnChamber.add(topFrame)
-
-    // 窑内火床
-    const bedGeo = new THREE.BoxGeometry(3, 0.2, 1.5)
-    const bed = new THREE.Mesh(bedGeo, new THREE.MeshStandardMaterial({ color: 0x1A0A04, roughness: 0.9 }))
-    bed.position.set(0, 0.1, -0.5)
-    this.kilnChamber.add(bed)
-
-    // 窑壁内衬（耐火砖效果）
-    const innerMat = new THREE.MeshStandardMaterial({ color: 0x1E1008, roughness: 0.95 })
-    const innerWall = new THREE.Mesh(
-      new THREE.CylinderGeometry(1.9, 2.1, 2.9, 32, 1, false, 0, Math.PI),
-      innerMat
-    )
-    innerWall.position.y = 1.5
-    innerWall.rotation.y = Math.PI
-    this.kilnChamber.add(innerWall)
-
-    this.kilnChamber.position.z = 0
-    this.scene.add(this.kilnChamber)
-  }
-
-  // ========== 陶艺 3D ==========
 
   private createPottery() {
     this.pottery = new THREE.Group()
@@ -206,8 +116,10 @@ class KilnApp {
     this.kilnSession = loadSession()
     const sessionProfile = (this.kilnSession?.profile.length ?? 0) >= 6
       ? this.kilnSession!.profile
-      : [0.8, 0.85, 0.9, 1.2, 1.6, 1.8, 1.7, 1.5, 1.2, 0.9, 0.7, 0.6, 0.5, 0.55, 0.65, 0.75, 0.7]
-    this.userProfile = sessionProfile
+      : [...shapePresets.bottle.profile]
+    if ((this.kilnSession?.profile.length ?? 0)<6) {
+      this.kilnSession={version:1,shape:'bottle',color:'clay1',...this.kilnSession,profile:sessionProfile}
+    }
     const heightOffsets = this.kilnSession?.heightOffsets ?? new Array(sessionProfile.length).fill(0)
     const shapeName = this.kilnSession?.shape || 'bottle'
     const preset = shapePresets[shapeName]
@@ -231,11 +143,10 @@ class KilnApp {
       points.push(new THREE.Vector2(sessionProfile[i] * 0.7, baseY + offsetY))
     }
 
-    const geometry = new THREE.LatheGeometry(points, 64)
-    geometry.computeVertexNormals()
+    const geometry = vesselGeometry(points,64)
 
     this.potteryMaterial = new THREE.MeshPhysicalMaterial({
-      color: sessionColor,
+      color: activeOrder ? 0xecd9b8 : sessionColor,
       roughness: 0.75,
       metalness: 0.02,
       clearcoat: 0.08,
@@ -248,35 +159,23 @@ class KilnApp {
     mesh.castShadow = true
     this.pottery.add(mesh)
 
-    // 底部封口
-    const bottomRadius = sessionProfile[0] * 0.7
-    const bottomGeom = new THREE.CircleGeometry(bottomRadius, 64)
-    bottomGeom.rotateX(-Math.PI / 2)
-    const bottomMesh = new THREE.Mesh(bottomGeom, this.potteryMaterial)
-    bottomMesh.position.y = 0
-    this.pottery.add(bottomMesh)
 
     // 把上釉页选的纹样作为叠加层加到陶器上
-    this.applySessionBands(sessionProfile, heightOffsets)
+    this.applySessionBands(geometry, sessionProfile.length)
 
     // 茶壶有壶嘴 + 壶柄
     if (shapeName === 'teapot') {
-      createTeapotExtras(this.pottery, this.potteryMaterial, totalHeight, 0.7)
+      createTeapotExtras(this.pottery, this.potteryMaterial, totalHeight, 0.7, sessionProfile, heightOffsets)
     }
 
-    this.pottery.position.set(0, 0.25, -0.3)
-    this.pottery.visible = false // 开窑后才显示
+    this.pottery.position.set(0,0,0)
+    this.pottery.visible = true
     this.scene.add(this.pottery)
   }
 
   /** 把 session.bands 里的纹样还原为 3D 叠加几何体 */
-  private applySessionBands(profile: number[], heightOffsets?: number[]) {
+  private applySessionBands(geometry: THREE.LatheGeometry, profileLength: number) {
     if (!this.kilnSession?.bands) return
-    const profileLength = profile.length
-    const shapeName = this.kilnSession?.shape || 'bottle'
-    const preset = shapePresets[shapeName]
-    const totalHeight = (preset ? preset.height : 1.7) * 0.7
-    const offsets = heightOffsets ?? new Array(profileLength).fill(0)
     for (const band of bandConfigs) {
       const applied = this.kilnSession.bands[band.id]
       // 跳过既没有纹样也没有底图釉色的 band
@@ -288,16 +187,7 @@ class KilnApp {
 
       const startIdx = Math.round((band.pointStart / 16) * (profileLength - 1))
       const endIdx = Math.min(Math.round((band.pointEnd / 16) * (profileLength - 1)), profileLength - 1)
-      const bandPoints: THREE.Vector2[] = []
-      for (let i = startIdx; i <= endIdx; i++) {
-        const baseY = (i / (profileLength - 1)) * totalHeight
-        const offsetY = (offsets[i] || 0) * 0.7
-        bandPoints.push(new THREE.Vector2(profile[i] * 0.7, baseY + offsetY))
-      }
-      if (bandPoints.length < 2) continue
-
-      const bandGeometry = new THREE.LatheGeometry(bandPoints, 64)
-      bandGeometry.computeVertexNormals()
+      if (endIdx <= startIdx) continue
 
       // 底图层：显示底图釉色
       if (hasBase && baseGlaze) {
@@ -309,15 +199,15 @@ class KilnApp {
           opacity: 0.95,
           side: THREE.DoubleSide,
         })
-        const baseMesh = new THREE.Mesh(bandGeometry, baseMat)
-        baseMesh.scale.set(1.005, 1.0, 1.005)
+        const baseMesh = new THREE.Mesh(bandGeometry(geometry,startIdx,endIdx,'base',band.id==='rim'), baseMat)
+        baseMesh.renderOrder = 1
         baseMesh.name = `kiln_band_base_${band.id}`
         this.pottery.add(baseMesh)
       }
 
       // 纹样层：加载纹样贴图纹理
       if (hasPattern) {
-        const bandMesh = new THREE.Mesh(bandGeometry.clone(), new THREE.MeshPhysicalMaterial({
+        const bandMesh = new THREE.Mesh(bandGeometry(geometry,startIdx,endIdx,'pattern',band.id==='rim'), new THREE.MeshPhysicalMaterial({
           color: 0xffffff,
           roughness: 0.9,
           metalness: 0.0,
@@ -326,17 +216,17 @@ class KilnApp {
           side: THREE.FrontSide,
           depthWrite: false,
         }))
-        bandMesh.scale.set(1.010, 1.0, 1.010)
+        bandMesh.renderOrder = 2
         bandMesh.name = `kiln_band_${band.id}`
         this.pottery.add(bandMesh)
 
         // 如果有纹样图片 URL，加载纹理贴图
-        if (applied.patternImage) {
+        const imageUrl = resolvePattern(applied.patternId, applied.patternImage)
+        if (imageUrl) {
           const texLoader = new THREE.TextureLoader()
-          texLoader.load(applied.patternImage, (texture) => {
+          texLoader.load(imageUrl, (texture) => {
             texture.wrapS = THREE.RepeatWrapping
             texture.wrapT = THREE.ClampToEdgeWrapping
-            texture.repeat.set(4, 1)
             texture.colorSpace = THREE.SRGBColorSpace
             const mat = bandMesh.material as THREE.MeshPhysicalMaterial
             mat.map = texture
@@ -347,189 +237,20 @@ class KilnApp {
     }
   }
 
-  // ========== 火焰粒子系统 ==========
 
-  private createFireSystem() {
-    // 火焰粒子
-    const fireCount = getPerfTier().particleCount
-    const firePositions = new Float32Array(fireCount * 3)
-    const fireSizes = new Float32Array(fireCount)
-    const fireColors = new Float32Array(fireCount * 3)
 
-    for (let i = 0; i < fireCount; i++) {
-      this.resetFireParticle(firePositions, fireSizes, fireColors, i)
-    }
-
-    const fireGeo = new THREE.BufferGeometry()
-    fireGeo.setAttribute('position', new THREE.BufferAttribute(firePositions, 3))
-    fireGeo.setAttribute('size', new THREE.BufferAttribute(fireSizes, 1))
-    fireGeo.setAttribute('aColor', new THREE.BufferAttribute(fireColors, 3))
-
-    const fireMat = new THREE.PointsMaterial({
-      size: 0.08,
-      vertexColors: true,
-      transparent: true,
-      opacity: 0,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      sizeAttenuation: true,
-    })
-
-    this.fireParticles = new THREE.Points(fireGeo, fireMat)
-    this.fireParticles.position.set(0, 0.3, -0.3)
-    this.scene.add(this.fireParticles)
-
-    // 烟雾粒子
-    const smokeCount = Math.floor(getPerfTier().particleCount / 4)
-    const smokePositions = new Float32Array(smokeCount * 3)
-    const smokeSizes = new Float32Array(smokeCount)
-
-    for (let i = 0; i < smokeCount; i++) {
-      smokePositions[i * 3] = (Math.random() - 0.5) * 2
-      smokePositions[i * 3 + 1] = Math.random() * 3 + 3
-      smokePositions[i * 3 + 2] = (Math.random() - 0.5) * 1
-      smokeSizes[i] = Math.random() * 0.3 + 0.1
-    }
-
-    const smokeGeo = new THREE.BufferGeometry()
-    smokeGeo.setAttribute('position', new THREE.BufferAttribute(smokePositions, 3))
-    smokeGeo.setAttribute('size', new THREE.BufferAttribute(smokeSizes, 1))
-
-    const smokeMat = new THREE.PointsMaterial({
-      size: 0.3,
-      color: 0x888888,
-      transparent: true,
-      opacity: 0,
-      blending: THREE.NormalBlending,
-      depthWrite: false,
-      sizeAttenuation: true,
-    })
-
-    this.smokeParticles = new THREE.Points(smokeGeo, smokeMat)
-    this.scene.add(this.smokeParticles)
-  }
-
-  private resetFireParticle(positions: Float32Array, sizes: Float32Array, colors: Float32Array, index: number) {
-    const i3 = index * 3
-    positions[i3] = (Math.random() - 0.5) * 2
-    positions[i3 + 1] = Math.random() * 0.2
-    positions[i3 + 2] = (Math.random() - 0.5) * 1.2
-
-    sizes[index] = Math.random() * 0.06 + 0.02
-
-    // 火焰色：红 → 橙 → 金
-    const t = Math.random()
-    if (t < 0.4) {
-      colors[i3] = 1.0; colors[i3 + 1] = 0.2 + Math.random() * 0.2; colors[i3 + 2] = 0.0
-    } else if (t < 0.8) {
-      colors[i3] = 1.0; colors[i3 + 1] = 0.5 + Math.random() * 0.3; colors[i3 + 2] = 0.0
-    } else {
-      colors[i3] = 1.0; colors[i3 + 1] = 0.85 + Math.random() * 0.15; colors[i3 + 2] = 0.3 + Math.random() * 0.3
-    }
-  }
-
-  private updateFireParticles(dt: number) {
-    if (this.animationPhase !== 'burning' && this.animationPhase !== 'closing') return
-
-    const positions = this.fireParticles.geometry.attributes.position.array as Float32Array
-    const count = positions.length / 3
-
-    for (let i = 0; i < count; i++) {
-      const i3 = i * 3
-      // 向上飘动
-      positions[i3 + 1] += (0.02 + Math.random() * 0.04) * dt * 60
-      // 横向抖动
-      positions[i3] += (Math.random() - 0.5) * 0.02 * dt * 60
-      positions[i3 + 2] += (Math.random() - 0.5) * 0.01 * dt * 60
-
-      // 超出范围则重置
-      if (positions[i3 + 1] > 2.5) {
-        positions[i3] = (Math.random() - 0.5) * 2
-        positions[i3 + 1] = Math.random() * 0.2
-        positions[i3 + 2] = (Math.random() - 0.5) * 1.2
-      }
-    }
-
-    this.fireParticles.geometry.attributes.position.needsUpdate = true
-  }
-
-  private updateSmokeParticles(dt: number) {
-    if (this.animationPhase !== 'opening' && this.animationPhase !== 'revealing') return
-
-    const positions = this.smokeParticles.geometry.attributes.position.array as Float32Array
-    const count = positions.length / 3
-
-    for (let i = 0; i < count; i++) {
-      const i3 = i * 3
-      positions[i3 + 1] += 0.015 * dt * 60
-      positions[i3] += (Math.random() - 0.5) * 0.005 * dt * 60
-      if (positions[i3 + 1] > 8) {
-        positions[i3] = (Math.random() - 0.5) * 2
-        positions[i3 + 1] = 3 + Math.random()
-        positions[i3 + 2] = (Math.random() - 0.5) * 1
-      }
-    }
-
-    this.smokeParticles.geometry.attributes.position.needsUpdate = true
-  }
-
-  // ========== 窑变算法 ==========
 
   private computeKilnResult(): KilnResult {
-    const { clay, tempCurve, atmosphere } = this.kilnInput
-
-    // Step 1: 查基础釉色
-    const glazePool = glazeMatrix[clay]?.[atmosphere] || glazeMatrix.kaolin.oxidation
-    const baseGlaze = glazePool[Math.floor(Math.random() * glazePool.length)]
-
-    // Step 2: 环境扰动（快烧增加随机性）
-    const noise = tempCurve === 'fast' ? 0.25 : 0.1
-    const perturbedColor = this.perturbColor(baseGlaze.color, noise)
-
-    // Step 3: 稀有度判定（多变量耦合）
-    // - 快烧略提升稀有概率
-    // - 还原气氛略提升稀有概率
-    // - 长石胎土略提升稀有概率
-    let rarityBoost = 0
-    if (tempCurve === 'fast') rarityBoost += 0.03
-    if (atmosphere === 'reduction') rarityBoost += 0.05
-    if (clay === 'feldspar') rarityBoost += 0.04
-
-    // 节气加成（模拟真实日期）
-    const month = new Date().getMonth()
-    const isSolarTerm = [1, 3, 5, 7, 9, 11].includes(month) // 简化：双月有节气
-    if (isSolarTerm) rarityBoost += 0.02
-
-    const roll = Math.random()
-    let rarity: KilnResult['rarity'] = 'N'
-    for (const entry of rarityTable) {
-      if (roll < entry.cumProb + rarityBoost) {
-        rarity = entry.rarity
-        break
-      }
-    }
-    // 最高只能是 UR
-    if (rarity === 'UR' && roll > 0.998 + rarityBoost) rarity = 'SSR'
-
-    // Step 4: 选文化彩蛋
-    const eggs = cultureEggs[rarity] || cultureEggs.N
-    const egg = eggs[Math.floor(Math.random() * eggs.length)]
-
-    // SSR/UR 特殊釉名
-    let glazeName = baseGlaze.name
-    if (rarity === 'SSR') {
-      glazeName = ['曜变天目', '郎窑红', '汝窑天青'][Math.floor(Math.random() * 3)]
-    } else if (rarity === 'UR') {
-      glazeName = '千窑一梦·绝色'
-    }
-
+    const plan=outcome(this.kilnInput)
+    const special=plan.rare && Math.random()<.08
+    const glazeName=special?'曜变天目':Math.random()<.27?plan.variant:plan.name
+    const glazeColor=this.perturbColor(glazeColors[glazeName],.036)
+    // Collection grade has no effect on the glaze chemistry or order score.
+    const roll=Math.random()
+    const rarity=special?'SSR':(rarityTable.find(entry=>roll<entry.cumProb)?.rarity ?? 'B')
     return {
-      rarity,
-      glazeName,
-      glazeSubtitle: `${rarityLabels[rarity]} · ${clay === 'kaolin' ? '高岭土' : clay === 'porcelain' ? '瓷石' : '长石'} · ${atmosphere === 'oxidation' ? '氧化' : '还原'}烧`,
-      glazeColor: perturbedColor,
-      cultureText: egg.text,
-      cultureOrigin: egg.origin,
+      rarity,glazeName,glazeColor,glazeSubtitle:plan.label,kiln:this.kilnInput.kiln ?? 'gas',hold:this.kilnInput.hold ?? 'standard',
+      cultureText:kilnStory(glazeName,this.kilnInput.kiln,this.kilnSession),cultureOrigin:'窑窑领先 · 工坊手记'
     }
   }
 
@@ -545,254 +266,173 @@ class KilnApp {
     return (Math.round(nr * 255) << 16) | (Math.round(ng * 255) << 8) | Math.round(nb * 255)
   }
 
-  // ========== 开窑动画序列 ==========
 
-  private startKilnAnimation() {
-    const result = this.computeKilnResult()
-    this.animationPhase = 'closing'
-    this.phaseTimer = 0
+  private get peak(){
+    return outcome(this.kilnInput).recipe.peak
+  }
 
-    const hud = document.getElementById('kilnHud')!
-    hud.classList.add('active')
+  private describe(){
+    const plan=outcome(this.kilnInput)
+    const name=shapePresets[this.kilnSession?.shape ?? 'bottle']?.name ?? '陶坯'
+    document.querySelector('#vessel')!.textContent=activeOrder?.title ?? name
+    const kiln=this.kilnInput.kiln ?? 'gas'
+    document.querySelector('#kilnHint')!.textContent=kilns[kiln].hint
+    document.querySelectorAll<HTMLButtonElement>('[data-atmos]').forEach(button=>{
+      button.disabled=kiln==='electric' && button.dataset.atmos==='reduction'
+      button.setAttribute('aria-pressed',String(button.dataset.atmos===this.kilnInput.atmosphere))
+    })
+    document.querySelector('#holdHint')!.textContent=holds[this.kilnInput.hold ?? 'standard'].hint
+    document.querySelector('#peak')!.textContent='模拟窑温 '+this.peak+' °C'
+    document.querySelectorAll('.recipe').forEach(el=>el.textContent=plan.label)
+  }
 
-    // 动画时间轴
-    // 0~1.2s: 窑门关闭 + 火焰喷涌
-    // 1.2~2.0s: 温度飙升
-    // 2.0~2.8s: 窑门开启 + 烟雾
-    // 2.8~3.5s: 作品升起 + 稀有度弹出
-    // 3.5~4.0s: 彩蛋卡片
+  private temperature(step:number,celsius:number){
+    const names=['封窑升温','釉层熔融','高温保温','闭窑冷却','窑温已降']
+    const notes=['坯体已干燥，封好窑口，逐渐升温。','釉料受热熔融，逐渐铺展在器身上。','温度暂时保持稳定，让釉层进一步熔平。',this.kilnInput.cooling==='slow'?'放缓降温，给釉层中的晶体留出生长时间。':'停止加热，保持窑门关闭，随窑自然降温。','窑内已回到室温。揭开窑印，看看这一窑的成色。']
+    document.querySelector('#stageText')!.textContent=names[step]
+    document.querySelector('#stageNote')!.textContent=notes[step]
+    document.querySelector('#thermoValue')!.textContent=String(Math.round(celsius))
+    document.querySelector<HTMLElement>('#thermoFill')!.style.width=(celsius/this.peak*100)+'%'
+    document.querySelectorAll('.steps span').forEach((node,i)=>node.classList.toggle('current',i===step))
+  }
 
-    const clock = new THREE.Clock()
+  private fire(){
+    if(this.phase!=='idle') return
+    this.phase='burning'
+    this.root.dataset.phase=this.phase
+    this.started=performance.now()
+    this.controls.enabled=false
+    this.fit()
+    this.temperature(0,25)
+    document.querySelector<HTMLElement>('#preKilnPanel')!.hidden=true
+    document.querySelector<HTMLElement>('#kilnHud')!.hidden=false
+    document.querySelector<HTMLButtonElement>('#skipFire')!.focus()
+    if(this.reduced) this.cool()
+  }
 
-    const animateSequence = () => {
-      const dt = clock.getDelta()
-      this.phaseTimer += dt
+  private advance(now:number){
+    const seconds=(now-this.started)/1000
+    const slow=this.kilnInput.cooling==='slow'
+    const t=Math.max(0,seconds)
+    const cooling=slow?4.8:2.8
+    const coolStart=3.8+holds[this.kilnInput.hold ?? 'standard'].seconds
+    if(t>=coolStart+cooling){this.cool();return}
+    const stage=t<2.7?0:t<3.8?1:t<coolStart?2:3
+    const heat=stage<2?t/3.8:stage===2?1:Math.pow(1-(t-coolStart)/cooling,slow?1.18:1.7)
+    const level=Math.max(0,(heat-.37)/.63)
+    this.temperature(stage,25+(this.peak-25)*heat)
+    this.fireLight.intensity=level*(13+1.8*Math.sin(seconds*12))
+    this.potteryMaterial.emissive.setRGB(level*.75,level*.1,.005)
+    this.root.style.setProperty('--heat',String(level))
+    this.frame.style.opacity=String(1-Math.min(1,t*2))
+    if(stage<3 && this.kilnInput.kiln!=='electric') this.flame.draw(seconds,.12+.88*level)
+    else this.flame.clear()
+  }
 
-      // 更新粒子
-      this.updateFireParticles(dt)
-      this.updateSmokeParticles(dt)
+  private cool(){
+    if(this.phase!=='burning') return
+    this.phase='ready'
+    this.root.dataset.phase=this.phase
+    this.root.style.setProperty('--heat','0')
+    this.flame.clear()
+    this.frame.style.opacity=''
+    this.fireLight.intensity=0
+    this.temperature(4,25)
+    document.querySelector<HTMLElement>('#skipFire')!.hidden=true
+    const open=document.querySelector<HTMLButtonElement>('#openKiln')!
+    document.querySelector<HTMLElement>('#kilnSeal')!.hidden=false
+    open.hidden=false
+    open.focus()
+  }
 
-      // ===== Phase 1: 窑门关闭 (0~1.2s) =====
-      if (this.phaseTimer <= 1.2) {
-        const progress = Math.min(1, this.phaseTimer / 1.0)
+  private reveal(){
+    if(this.phase!=='ready') return
+    this.phase='opening'
+    this.root.dataset.phase=this.phase
+    document.querySelector<HTMLElement>('#kilnSeal')!.hidden=true
+    document.querySelector<HTMLElement>('#openKiln')!.hidden=true
+    document.querySelector('#stageText')!.textContent='启窑见瓷'
+    document.querySelector('#stageNote')!.textContent='窑门开启，釉光从器肩掠过。'
+    const skip=document.querySelector<HTMLButtonElement>('#skipFire')!
+    skip.hidden=false
+    skip.textContent='直接看成品'
+    skip.focus()
+    this.result=this.computeKilnResult()
+    this.finishPottery(this.result)
+    this.started=performance.now()
+    this.unveil(this.reduced?1:0)
+  }
 
-        // 窑门下降关闭
-        this.kilnDoor.position.y = 1.5 - progress * 1.5
-        ;(this.kilnDoor.material as THREE.MeshPhysicalMaterial).opacity = 1 - progress * 0.3
+  private unveil(t:number){
+    if(this.phase!=='opening'||!this.result) return
+    const ease=1-(1-t)**3
+    this.scene.environmentIntensity=.12+.56*ease
+    this.renderer.toneMappingExposure=.54+.46*ease
+    this.root.style.setProperty('--heat',String(.09*(1-t)))
+    this.frame.style.opacity=String(.04+.96*ease)
+    this.pottery.rotation.y=-.62*(1-ease)
+    this.fireLight.position.set(5*t-2.5,1.3-t,2)
+    this.fireLight.intensity=2*Math.sin(Math.PI*t)
+    if(t<1){this.flame.mist(t);return}
+    this.flame.clear()
+    this.phase='done'
+    this.root.dataset.phase=this.phase
+    this.frame.style.opacity=''
+    this.controls.enabled=true
+    this.spinning=!this.reduced
+    document.querySelector<HTMLElement>('#kilnHud')!.hidden=true
+    this.showResult(this.result)
+  }
 
-        // 火焰渐起
-        const fireMat = this.fireParticles.material as THREE.PointsMaterial
-        fireMat.opacity = progress * 0.9
-
-        // 火光增强
-        const fireLight = this.scene.getObjectByName('fireLight') as THREE.PointLight
-        if (fireLight) fireLight.intensity = progress * 5
-
-        // 阶段文字
-        this.showStageText('窑门关闭', this.phaseTimer < 1.0)
-      }
-
-      // ===== Phase 2: 温度飙升 (1.2~2.0s) =====
-      else if (this.phaseTimer <= 2.0) {
-        const progress = (this.phaseTimer - 1.2) / 0.8
-        this.showStageText('', false)
-
-        // 温度计
-        const thermo = document.getElementById('thermometer')!
-        thermo.classList.add('visible')
-
-        const thermoFill = document.getElementById('thermoFill')!
-        thermoFill.style.height = `${progress * 100}%`
-
-        const thermoValue = document.getElementById('thermoValue')!
-        thermoValue.textContent = String(Math.round(25 + progress * 1275))
-
-        // 火光脉动
-        const fireLight = this.scene.getObjectByName('fireLight') as THREE.PointLight
-        if (fireLight) fireLight.intensity = 5 + Math.sin(this.phaseTimer * 15) * 2
-
-        // 窑体微颤
-        this.kilnChamber.position.x = Math.sin(this.phaseTimer * 30) * 0.003
-      }
-
-      // ===== Phase 3: 窑门开启 (2.0~2.8s) =====
-      else if (this.phaseTimer <= 2.8) {
-        const progress = (this.phaseTimer - 2.0) / 0.8
-
-        // 窑门上升
-        this.kilnDoor.position.y = -progress * 1.5
-
-        // 火焰渐弱
-        const fireMat = this.fireParticles.material as THREE.PointsMaterial
-        fireMat.opacity = Math.max(0, 0.9 * (1 - progress))
-
-        // 烟雾渐起
-        const smokeMat = this.smokeParticles.material as THREE.PointsMaterial
-        smokeMat.opacity = progress * 0.5
-
-        // 温度计淡出
-        const thermo = document.getElementById('thermometer')!
-        thermo.style.opacity = String(1 - progress)
-
-        // 烟雾遮罩
-        const smokeOverlay = document.getElementById('smokeOverlay')!
-        smokeOverlay.classList.add('visible')
-        smokeOverlay.style.opacity = String(progress * 0.8)
-
-        this.showStageText('开窑', progress < 0.5)
-
-        // 窑体归位
-        this.kilnChamber.position.x = 0
-      }
-
-      // ===== Phase 4: 作品升起 (2.8~3.5s) =====
-      else if (this.phaseTimer <= 3.5) {
-        const progress = (this.phaseTimer - 2.8) / 0.7
-
-        // 烟雾消散
-        const smokeOverlay = document.getElementById('smokeOverlay')!
-        smokeOverlay.style.opacity = String(Math.max(0, 0.8 * (1 - progress)))
-
-        const smokeMat = this.smokeParticles.material as THREE.PointsMaterial
-        smokeMat.opacity = Math.max(0, 0.5 * (1 - progress))
-
-        // 显示陶艺 + 应用窑变釉色
-        this.pottery.visible = true
-        this.pottery.position.y = 0.25 + progress * 1.5
-
-        // 应用窑变结果材质
-        if (progress > 0.1 && !this.resultMaterial) {
-          this.resultMaterial = new THREE.MeshPhysicalMaterial({
-            color: result.glazeColor,
-            roughness: result.rarity === 'N' ? 0.5 : 0.3,
-            metalness: result.rarity === 'SSR' || result.rarity === 'UR' ? 0.15 : 0.05,
-            clearcoat: result.rarity === 'SSR' || result.rarity === 'UR' ? 0.6 : 0.3,
-            clearcoatRoughness: 0.2,
-            sheen: result.rarity === 'SSR' || result.rarity === 'UR' ? 0.5 : 0.2,
-            sheenRoughness: 0.3,
-            sheenColor: new THREE.Color(0xFFDDCC),
-            envMapIntensity: result.rarity === 'SSR' || result.rarity === 'UR' ? 1.0 : 0.5,
-          })
-          const potteryMesh = this.pottery.getObjectByName('potteryMesh') as THREE.Mesh | undefined
-          if (potteryMesh) potteryMesh.material = this.resultMaterial
-        }
-
-        // 陶艺旋转
-        this.pottery.rotation.y += 0.03
-
-        // 光照恢复
-        const fireLight = this.scene.getObjectByName('fireLight') as THREE.PointLight
-        if (fireLight) {
-          fireLight.intensity = 2 + Math.sin(this.phaseTimer * 5) * 0.5
-          fireLight.color.set(result.rarity === 'SSR' || result.rarity === 'UR' ? 0xFFD700 : 0xFFE4C4)
-        }
-
-        this.showStageText('', false)
-      }
-
-      // ===== Phase 5: 稀有度弹出 (3.5s+) =====
-      else if (this.animationPhase !== 'done') {
-        this.animationPhase = 'done'
-        this.pottery.rotation.y = 0
-
-        // 清除所有临时效果
-        const smokeOverlay = document.getElementById('smokeOverlay')!
-        smokeOverlay.classList.remove('visible')
-        smokeOverlay.style.opacity = '0'
-
-        const fireMat = this.fireParticles.material as THREE.PointsMaterial
-        fireMat.opacity = 0
-
-        const smokeMat = this.smokeParticles.material as THREE.PointsMaterial
-        smokeMat.opacity = 0
-
-        // 启用轨道控制
-        this.controls.enabled = true
-
-        // 显示结果
-        this.showResult(result)
-      }
-
-      if (this.animationPhase !== 'done') {
-        requestAnimationFrame(animateSequence)
+  private finishPottery(result:KilnResult) {
+    // 应用窑变结果材质
+    if (!this.resultMaterial) {
+      const potteryMesh = this.pottery.getObjectByName('potteryMesh')
+      if(!(potteryMesh instanceof THREE.Mesh) || !(potteryMesh.geometry instanceof THREE.LatheGeometry)) return
+      this.resultMaterial = fired(result,potteryMesh.geometry)
+      finishBands(this.pottery,this.resultMaterial,result.hold)
+      potteryMesh.material = this.resultMaterial
+      for (const child of this.pottery.children) {
+        if (child instanceof THREE.Mesh && (child.name.startsWith('teapot_') || child.material === this.potteryMaterial)) child.material=this.resultMaterial
       }
     }
 
-    // 先关闭参数面板
-    const prePanel = document.getElementById('preKilnPanel')!
-    prePanel.classList.add('hidden')
-
-    requestAnimationFrame(animateSequence)
   }
 
-  private showStageText(text: string, visible: boolean) {
-    const el = document.getElementById('stageText')!
-    el.textContent = text
-    el.classList.toggle('visible', visible)
-  }
 
-  private showResult(result: KilnResult) {
-    const panel = document.getElementById('resultPanel')!
-    panel.classList.add('visible')
-
-    // 稀有度星星
-    const starsEl = document.getElementById('rarityStars')!
-    const starCount = { N: 1, R: 2, SR: 3, SSR: 4, UR: 6 }[result.rarity]
-    const starColor = { N: '#888', R: '#6495ED', SR: '#BA55D3', SSR: '#DAA520', UR: '#FF4500' }[result.rarity]
-    starsEl.innerHTML = Array(starCount).fill(0).map((_, i) =>
-      `<span class="star" style="color:${starColor}; animation-delay:${0.1 + i * 0.15}s">★</span>`
-    ).join('')
-    // 延迟触发动画
-    setTimeout(() => {
-      starsEl.querySelectorAll('.star').forEach(s => s.classList.add('show'))
-    }, 100)
-
-    // 稀有度徽章
-    const badge = document.getElementById('rarityBadge')!
-    badge.textContent = `${result.rarity} · ${rarityLabels[result.rarity]}`
-    badge.className = `rarity-badge rarity-${result.rarity}`
-
-    // 釉名
-    document.getElementById('glazeName')!.textContent = result.glazeName
-    document.getElementById('glazeSubtitle')!.textContent = result.glazeSubtitle
-
-    // 文化彩蛋
-    document.getElementById('cultureText')!.textContent = result.cultureText
-    document.getElementById('cultureOrigin')!.textContent = `🏛️ ${result.cultureOrigin}`
-
-    // ★ 保存窑变纹样到 localStorage
+  private showResult(result:KilnResult){
+    document.querySelector<HTMLElement>('#resultPanel')!.hidden=false
+    this.root.dataset.grade=result.rarity
+    document.querySelector('#rarityBadge')!.textContent=result.rarity+' · '+rarityLabels[result.rarity]
+    const title=document.querySelector('#glazeName')!
+    title.textContent=result.glazeName
+    const color=document.createElement('i')
+    color.style.background='#'+result.glazeColor.toString(16).padStart(6,'0')
+    title.prepend(color)
+    document.querySelector('#glazeSubtitle')!.textContent='峰值 '+this.peak+' °C · '+(shapePresets[this.kilnSession?.shape ?? 'bottle']?.name ?? '陶瓷')
+    document.querySelector('#cultureText')!.textContent=result.cultureText
+    document.querySelector('#vessel')!.textContent=result.glazeName
+    if(atBooth && activeOrder && this.kilnSession){
+      document.querySelector('#saveStatus')!.textContent='展位作品可保存成品图，不计入个人窑藏'
+      document.querySelector<HTMLButtonElement>('#reFireBtn')!.textContent='委托结算'
+      showDelivery(this.kilnSession,result)
+      return
+    }
+    const first=!discovered().has(result.glazeName)
     this.saveKilnPattern(result)
-
-    // ★ 保存完整作品到"我的窑藏"
-    if (this.kilnSession) {
-      const archiveEntry = addToArchive({
-        profile: this.kilnSession.profile,
-        heightOffsets: this.kilnSession.heightOffsets,
-        shape: this.kilnSession.shape,
-        color: this.kilnSession.color,
-        glazeBaseId: this.kilnSession.glazeBaseId,
-        bands: this.kilnSession.bands ?? {},
-        result: {
-          rarity: result.rarity,
-          glazeName: result.glazeName,
-          glazeSubtitle: result.glazeSubtitle,
-          glazeColor: result.glazeColor,
-          cultureText: result.cultureText,
-          cultureOrigin: result.cultureOrigin,
-        },
-      })
-
-      // 如果已登录，同步到云端
-      if (isLoggedIn()) {
-        this.syncToCloud(archiveEntry)
-      }
-
-      // 清空当前 session，下次重新捏
-      clearSession()
-    }
+    const book=document.querySelector<HTMLButtonElement>('#glazeBook')!
+    book.dataset.glaze=result.glazeName
+    const added=first && discovered().has(result.glazeName)
+    book.textContent=(added?'新收录 · ':'')+notes[result.glazeName][1]+'　查看釉色图鉴 ›'
+    if(!this.kilnSession) return
+    const {profile,heightOffsets,shape,color:clay,glazeBaseId,bands}=this.kilnSession
+    const entry=addToArchive({profile,heightOffsets,shape,color:clay,glazeBaseId,bands:bands ?? {},result})
+    const saved=loadArchive().some(work=>work.id===entry.id)
+    document.querySelector('#saveStatus')!.textContent=saved?'已收入本机窑藏':'本机空间不足，请先保存成品图'
+    if(activeOrder) showDelivery(this.kilnSession,result)
+    else if(saved) clearSession()
   }
 
-  /** 将窑变结果保存为可用纹样 */
   private saveKilnPattern(result: KilnResult) {
     const STORAGE_KEY = 'kiln_unlocked_patterns'
     let unlocked: Array<{
@@ -840,114 +480,133 @@ class KilnApp {
     } catch { /* ignore */ }
   }
 
-  /** 同步作品到云端 */
-  private async syncToCloud(entry: ArchiveEntry) {
-    try {
-      const headers = getAuthHeaders()
-      if (!headers['Authorization']) return
 
-      const shapeNames: Record<string, string> = {
-        bottle: '花瓶', bowl: '碗', cup: '杯', teapot: '茶壶', sculpture: '雕塑'
-      }
-      const title = `${shapeNames[entry.shape] || entry.shape} · ${entry.result?.glazeName || '素瓷'}`
-
-      await fetch('/api/works', {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({
-          title,
-          shape_name: entry.shape,
-          profile: entry.profile,
-          height_offsets: entry.heightOffsets,
-          bands: entry.bands,
-          result: entry.result,
-          rarity: entry.result?.rarity || 'N',
-        }),
-      })
-    } catch {
-      // 云端同步失败不影响本地使用
-    }
+  private download(){
+    const result=this.result
+    if(!result) return
+    const image=document.createElement('canvas')
+    image.width=1080
+    image.height=1350
+    const ctx=image.getContext('2d')!
+    const bg=ctx.createRadialGradient(540,570,0,540,570,810)
+    bg.addColorStop(0,'#65422c')
+    bg.addColorStop(1,'#130e0b')
+    ctx.fillStyle=bg
+    ctx.fillRect(0,0,1080,1350)
+    ctx.strokeStyle='#a88757'
+    ctx.strokeRect(38,38,1004,1274)
+    const camera=this.camera.clone()
+    camera.clearViewOffset()
+    camera.aspect=1
+    const center=new THREE.Vector3(0,this.size.y*.5,0)
+    const span=Math.max(this.size.x,this.size.z,this.size.y)
+    camera.position.sub(center).setLength(span*1.98).add(center)
+    camera.lookAt(center)
+    camera.updateProjectionMatrix()
+    const w=this.frame.clientWidth,h=this.frame.clientHeight
+    const ratio=this.renderer.getPixelRatio()
+    this.renderer.setPixelRatio(1)
+    this.renderer.setSize(1080,1080,false)
+    this.renderer.render(this.scene,camera)
+    ctx.drawImage(this.renderer.domElement,0,65)
+    this.renderer.setPixelRatio(ratio)
+    this.renderer.setSize(w,h,false)
+    this.renderer.render(this.scene,this.camera)
+    ctx.fillStyle='#e3bf8d'
+    ctx.textAlign='center'
+    ctx.font='32px SimSun, serif'
+    ctx.fillText('窑 窑 领 先　·　出 窑 记',540,134)
+    ctx.fillStyle='#f6ecd6'
+    ctx.font='bold 72px KaiTi, serif'
+    ctx.fillText(result.glazeName,540,1120)
+    ctx.font='30px SimSun, serif'
+    ctx.fillText(result.glazeSubtitle+'　/　'+rarityLabels[result.rarity],540,1208,940)
+    const link=document.createElement('a')
+    link.download='窑窑领先-'+result.glazeName+'.png'
+    link.href=image.toDataURL()
+    link.click()
   }
 
-  // ========== 事件绑定 ==========
-
-  private bindEvents() {
-    // 参数选择
-    this.setupOptionGroup('clayOptions', 'clay')
-    this.setupOptionGroup('tempOptions', 'temp')
-    this.setupOptionGroup('atmosOptions', 'atmos')
-
-    // 点火按钮
-    document.getElementById('fireBtn')?.addEventListener('click', () => {
-      this.startKilnAnimation()
+  private bindEvents(){
+    // Use the widest painted portion, with the belly winning equal spans.
+    const coverage=new Map<string,number>()
+    const bands=this.kilnSession?.bands
+    const globalBase=this.kilnSession?.glazeBaseId
+    for(const band of bandConfigs){
+      const id=bands?.[band.id]?.baseId ?? globalBase
+      if(!id || id==='raw' || !findGlazeBase(id)) continue
+      coverage.set(id,(coverage.get(id) ?? 0)+band.pointEnd-band.pointStart)
+    }
+    const belly=bands?.belly?.baseId
+    const [primary]=[...coverage.keys()].sort((a,b)=>
+      (coverage.get(b) ?? 0)-(coverage.get(a) ?? 0) || Number(b===belly)-Number(a===belly))
+    const base=findGlazeBase(primary)
+    document.querySelector('#firingBase')!.textContent=base
+      ? '主釉 · '+base.name+(coverage.size>1?'　保留分层配色':'')
+      : '未选底釉 · 默认罩透明釉'
+    const preferences:Record<string,string>={
+      white:'白瓷',bluewhite:'青花釉',cobalt:'霁蓝釉',lang:'郎窑红',lujun:'炉钧釉',yingqing:'影青釉',
+      qingbai:'青白釉',celadon:'天青釉',mibai:'甜白釉',tiehong:'酱黑釉',youhong:'铜红釉',tianlan:'钧窑天蓝',junzi:'钧窑玫瑰紫',
+      jianghei:'酱黑釉',tuhuang:'黄釉',lvyou:'绿釉',douqing:'粉青釉',meizi:'梅子青',moon:'青白釉',peach:'铜红釉',honey:'黄釉',peacock:'绿釉',sujian:'酱黑釉'
+    }
+    const target=preferences[primary]
+    const match=recipes.find(r=>r.oxidation.includes(target)||r.reduction.includes(target))
+    if(match){
+      const atmosphere=match.oxidation.includes(target)?'oxidation':'reduction'
+      const cooling=match[atmosphere][0]===target?'natural':'slow'
+      this.kilnInput={glaze:match.name,atmosphere,cooling}
+      document.querySelectorAll<HTMLButtonElement>('[data-atmos],[data-cooling]').forEach(b=>
+        b.setAttribute('aria-pressed',String(b.dataset.atmos===atmosphere||b.dataset.cooling===cooling)))
+    }
+    this.preferredAtmosphere=this.kilnInput.atmosphere
+    this.setupOptionGroup('kilnOptions','kiln')
+    this.setupOptionGroup('holdOptions','hold')
+    this.setupOptionGroup('coolOptions','cooling')
+    this.setupOptionGroup('atmosOptions','atmos')
+    document.querySelector('#fireBtn')!.addEventListener('click',()=>this.fire())
+    document.querySelector('#skipFire')!.addEventListener('click',()=>this.phase==='opening'?this.unveil(1):this.cool())
+    document.querySelector('#kilnSeal')!.addEventListener('click',()=>this.reveal())
+    document.querySelector('#openKiln')!.addEventListener('click',()=>this.reveal())
+    document.querySelector('#shareBtn')?.addEventListener('click',()=>this.download())
+    document.querySelector('#reFireBtn')!.addEventListener('click',()=>{
+      if(this.kilnSession && !loadSession()) saveSession(this.kilnSession)
+      location.reload()
     })
-
-    // 再烧一窑
-    document.getElementById('reFireBtn')?.addEventListener('click', () => {
-      window.location.reload()
-    })
-
-    // 分享
-    document.getElementById('shareBtn')?.addEventListener('click', () => {
-      alert('分享功能开发中...\n\n将生成带唯一ID的分享海报，含二维码可直接跳转创作页。')
-    })
-
-    // 去我的窑藏
-    document.getElementById('toArchiveBtn')?.addEventListener('click', () => {
-      try {
-        if (window.top && window.top !== window.self) {
-          window.top.location.href = '/archive.html'
-        } else {
-          window.location.href = '/archive.html'
-        }
-      } catch {
-        window.location.href = '/archive.html'
-      }
-    })
-
-    // 窗口调整
-    window.addEventListener('resize', () => this.onResize())
   }
 
   private setupOptionGroup(containerId: string, paramKey: string) {
     const container = document.getElementById(containerId)
     if (!container) return
 
-    container.querySelectorAll('.param-option').forEach(option => {
+    container.querySelectorAll('button').forEach(option => {
       option.addEventListener('click', () => {
-        container.querySelectorAll('.param-option').forEach(o => o.classList.remove('active'))
-        option.classList.add('active')
+        container.querySelectorAll('button').forEach(o => o.setAttribute('aria-pressed','false'))
+        option.setAttribute('aria-pressed','true')
 
         const value = (option as HTMLElement).dataset[paramKey]
         if (value) {
-          if (paramKey === 'clay') this.kilnInput.clay = value as KilnInput['clay']
-          else if (paramKey === 'temp') this.kilnInput.tempCurve = value as KilnInput['tempCurve']
-          else if (paramKey === 'atmos') this.kilnInput.atmosphere = value as KilnInput['atmosphere']
+          if(paramKey==='kiln' && (value==='wood'||value==='electric'||value==='gas')){
+            this.kilnInput.kiln=value
+            this.kilnInput.atmosphere=value==='electric'?'oxidation':this.preferredAtmosphere
+          }else if (paramKey === 'hold' && (value==='short'||value==='standard'||value==='long')) this.kilnInput.hold=value
+          else if (paramKey === 'cooling') this.kilnInput.cooling = value as KilnInput['cooling']
+          else if (paramKey === 'atmos') this.preferredAtmosphere = this.kilnInput.atmosphere = value as KilnInput['atmosphere']
+          this.describe()
         }
       })
     })
   }
 
-  private onResize() {
-    this.camera.aspect = window.innerWidth / window.innerHeight
-    this.camera.updateProjectionMatrix()
-    this.renderer.setSize(window.innerWidth, window.innerHeight)
-  }
 
-  // ========== 渲染循环 ==========
-
-  private animate() {
-    requestAnimationFrame(() => this.animate())
-
-    // 陶艺持续慢旋
-    if (this.pottery.visible && this.animationPhase === 'done') {
-      this.pottery.rotation.y += 0.005
-    }
-
+  private animate(time:number){
+    const delta=Math.min(.06,(time-this.lastTime)/1000)
+    this.lastTime=time
+    if(this.phase==='burning') this.advance(time)
+    if(this.phase==='opening') this.unveil(THREE.MathUtils.clamp((time-this.started)/2300,0,1))
+    if(this.spinning && this.controls.enabled) this.pottery.rotation.y+=delta*.3
     this.controls.update()
-    this.renderer.render(this.scene, this.camera)
+    this.renderer.render(this.scene,this.camera)
   }
 }
 
-initAuth()
 new KilnApp()

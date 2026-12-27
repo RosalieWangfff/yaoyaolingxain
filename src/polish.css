@@ -214,11 +214,11 @@ button {
 .flat-background,
 .page-background {
   background-image:
-    linear-gradient(180deg, rgba(20, 16, 12, 0.14), rgba(12, 9, 7, 0.34)),
-    url('/atelier-garden.png') !important;
+    linear-gradient(180deg, rgba(20,16,12,.06),rgba(12,9,7,.13)),
+    url('/workbench.png') !important;
   background-position: center !important;
   background-size: cover !important;
-  filter: saturate(0.76) sepia(0.08) contrast(1.04);
+  filter: saturate(.91);
 }
 
 .flat-background::after,
@@ -398,15 +398,18 @@ body[data-stage='glaze'] .base-item:hover {
   transform: translateY(-2px);
 }
 
-/* 开窑页：火色只用于关键动作和升温状态。 */
-body[data-stage='kiln'] .pre-kiln-card {
-  border-top-color: rgba(166, 62, 44, 0.64) !important;
+body[data-stage='glaze'] :is(.pattern-preview,.pattern-info-preview) {
+  background-color: #eee1c8 !important;
+  background-size: contain !important;
+  background-repeat: no-repeat;
 }
-
-body[data-stage='kiln'] .param-option.active {
-  border-color: var(--copper) !important;
-  background: rgba(185, 154, 98, 0.12) !important;
+body[data-stage='glaze'] .control-card:has(#patternInfoArea) {
+  flex: 0 0 auto;
+  overflow: visible;
 }
+body[data-stage='glaze'] .control-panel {overflow-y:auto;scrollbar-width:thin}
+body[data-stage='glaze'] .pattern-info-desc {text-align:left;font-size:14px;color:#f6e6ca;margin:0}
+body[data-stage='glaze'] .control-card {flex-shrink:0}
 
 /* 窑藏页需要自然滚动，原先被全局 overflow:hidden 截断。 */
 body[data-stage='archive'] {
@@ -531,3 +534,26 @@ body:has(.showcase-canvas) .info-panel {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* 工具始终可见，调节项只在设置中出现。 */
+body[data-stage='shape'] .top-bar,.atelier-edition {display:none}
+#toolPanel .mode-btn {position:relative;min-width:60px}
+#toolPanel .mode-btn kbd {position:absolute;top:0;right:5px;font:11px/1.6 Georgia,serif;opacity:.8}
+#toolPanel .mode-btn.active {background:#863c26;border-color:#d9aa74;color:#fff6e6;box-shadow:none}
+#sculptSettings {font-family:inherit}
+#toolSettings {width:min(420px,92vw);max-height:90dvh;margin:auto;background:#f8eedb;color:#432b1a;border:4px double #af8e5c;padding:24px;box-shadow:0 20px 72px #140e09a6}
+#toolSettings::backdrop {background:#1b120894;backdrop-filter:blur(4px)}
+#toolSettings h2 {font-size:23px;letter-spacing:.12em}
+#toolSettings header button {font-size:26px}
+#toolSettings p,.keyboard-help {font-size:13px;line-height:1.8;color:#72533e;margin:14px 0}
+#toolSettings .tool-params {display:grid;gap:18px;padding:22px 0;border-block:1px solid #cdad7e}
+#toolSettings .param-label,#toolSettings .param-value {color:#6e3920}
+#toolSettings .param-slider {min-width:65px;background:#d4b890}
+#toolSettings .param-slider::-webkit-slider-thumb {background:#953e27;border:2px solid #f0d3a6;box-shadow:none}
+#toolSettings .done {color:#fff4e4;background:#8e402c;padding:8px 24px}
+#toolSettings button {cursor:pointer}
+body[data-stage=shape] .atelier-brand {left:24px}
+body[data-stage=shape] .bottom-tip {color:#f5dcb8}
+@media(max-width:840px){#toolPanel .mode-btn {min-width:44px;padding:4px 7px}}
+
+#feedbackTip {position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);color:#ffe9c7;background:#241b14ec;border:1px solid #d4af705c;padding:5px 12px;border-radius:5px;font-size:13px;white-space:nowrap;pointer-events:none}

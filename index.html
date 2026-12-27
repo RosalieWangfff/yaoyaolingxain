@@ -1,26 +1,37 @@
 <!doctype html>
 <html lang="zh-CN">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="窑窑领先 - 数字陶瓷工坊" />
-    <meta name="theme-color" content="#100d0a" />
-    <title>窑窑领先 - 数字陶瓷工坊</title>
-    <link rel="preconnect" href="https://fonts.googleapis.cn">
-    <link rel="preconnect" href="https://fonts.gstatic.cn" crossorigin>
-    <link href="https://fonts.googleapis.cn/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/src/polish.css">
-  </head>
-  <body>
-    <div id="app"></div>
-    <div class="orientation-warning">
-      <svg class="rotate-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-        <rect x="5" y="2" width="14" height="20" rx="2"/>
-        <path d="M10 18h4"/>
-      </svg>
-      <h2>请横屏体验</h2>
-      <p>窑窑领先 · 数字陶瓷工坊<br/>横屏可获得最佳视觉效果</p>
-    </div>
-    <script type="module" src="/src/index.ts"></script>
-  </body>
-</html>
+<head>
+  <link rel="icon" href="/kiln-mark.svg">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>窑窑领先 · 东方陶坊</title>
+  <link rel="stylesheet" href="/src/atelier.css">
+</head>
+<body>
+<main class="min-h-screen flex items-center">
+  <section class="menu">
+    <h1>窑窑领先</h1>
+    <nav class="grid gap-4">
+      <a href="#orders">顾客委托</a>
+      <a href="/wheel.html">自由创作</a>
+    </nav>
+    <div class="mt-8 flex items-center gap-6"><a href="#book">纹样图鉴</a><span class="opacity-40">/</span><a href="/archive.html">我的窑藏</a><a href="/booth.html">展位体验</a></div>
+  </section>
+
+</main>
+<dialog id="desk">
+  <header class="flex items-center gap-4 flex-wrap">
+    <h2></h2><span id="stats"></span>
+    <button class="ml-auto" id="close">回陶坊 ×</button>
+  </header>
+  <div class="flex gap-3 py-3 flex-wrap">
+    <select aria-label="时期"></select><input type="search" placeholder="查找纹样或委托" aria-label="查找纹样或委托">
+    <label class="flex gap-2 items-center"><input type="checkbox">仅看已解锁</label>
+  </div>
+  <section class="spread">
+    <div id="rack"></div>
+    <article></article>
+  </section>
+</dialog>
+<script type="module" src="/src/atelier.ts"></script>
+</body></html>

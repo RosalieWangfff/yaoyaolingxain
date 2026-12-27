@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>历代纹样谱 · 窑窑领先</title><link rel="stylesheet" href="/src/review.css"><link rel="icon" href="/kiln-mark.svg"></head>
+<body class="h-screen flex flex-col">
+<header class="flex items-center gap-6 px-7 py-4"><a href="/">← 工坊</a><h1 class="text-xl tracking-[.2em]">历代纹样谱</h1><span class="opacity-70 text-sm">第二稿　/　工坊在用</span><span class="ml-auto" id="count"></span><button id="export">导出审稿记录</button></header>
+<main class="grid grow min-h-0">
+<aside class="flex flex-col p-4 gap-3 min-h-0"><input placeholder="搜索纹样、编号或委托" aria-label="搜索" id="search"><div class="flex gap-2"><select id="era" aria-label="朝代" class="grow"><option value="">历代</option></select><select aria-label="审稿状态" id="filter"><option value="">全部</option><option>未看</option><option>通过</option><option>待修</option></select></div><nav id="list" class="overflow-auto grow"></nav></aside>
+<section class="flex flex-col min-w-0 text-center p-6 overflow-auto">
+<div id="code" class="tracking-[.25em] text-sm"></div><h2 id="title" class="text-3xl my-3 tracking-[.13em]"></h2>
+<div class="flex justify-center gap-2"><button id="single">单纹试瓶</button><button id="multi">委托搭配</button><button id="flat">展开细看</button></div>
+<div id="model" class="grow my-4 relative"><div class="turntable"><div class="model-tools"><span>拖动旋转　滚轮缩放</span><button>复位</button></div></div><img alt="展开纹样" id="large" hidden></div>
+<p id="caption" class="text-sm mb-4"></p><div class="flex gap-4 justify-center items-center"><button id="back">← 上一款</button><span id="num"></span><button id="next">下一款 →</button></div>
+</section>
+<article class="p-6 overflow-auto">
+<h3>纹样小样</h3><img id="pic" class="w-full my-3" alt="纹样平铺"><p id="note"></p>
+<h3 class="mt-6">馆藏参考 <small id="kind"></small></h3><a target="_blank" rel="noopener noreferrer" class="block mt-2 underline underline-offset-4" id="ref"></a>
+<p class="text-xs leading-5 mt-2 opacity-75">按原库朝代归组。参考题材或构图，年代、材质与配色可能不同。馆藏图片未用于贴图。</p>
+<h3 class="mt-6">审稿意见</h3><textarea class="w-full mt-3" id="memo" rows="3" placeholder="例如，减小花心，留出更多釉色"></textarea>
+<div class="grid grid-cols-3 gap-2 my-2"><button data-mark="通过">通过</button><button data-mark="待修">待修</button><button data-mark="未看">撤标</button></div>
+<p class="text-xs" id="saved">仅存此浏览器，标记仅供审稿。</p>
+</article></main>
+<script type="module" src="/src/review.ts"></script></body></html>

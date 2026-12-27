@@ -1,624 +1,78 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>开窑 - 窑窑领先</title>
-  <link rel="preconnect" href="https://fonts.googleapis.cn">
-  <link rel="preconnect" href="https://fonts.gstatic.cn" crossorigin>
-  <link href="https://fonts.googleapis.cn/css2?family=Noto+Serif+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="icon" href="/kiln-mark.svg">
+  <title>守火开窑 · 窑窑领先</title>
   <link rel="stylesheet" href="/src/index.css">
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-
-    body {
-      font-family: 'Noto Serif SC', serif;
-      background: #0A0604;
-      color: #FFF8F0;
-      overflow: hidden;
-      height: 100vh;
-    }
-
-    #app {
-      position: relative;
-      width: 100%;
-      height: 100%;
-    }
-
-    /* 3D 画布容器 */
-    .kiln-canvas {
-      position: absolute;
-      inset: 0;
-      z-index: 1;
-    }
-
-    /* ========= 开窑前参数选择 ========= */
-    .pre-kiln-panel {
-      position: absolute;
-      inset: 0;
-      z-index: 100;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: rgba(10, 6, 4, 0.92);
-      transition: opacity 0.8s;
-    }
-
-    .pre-kiln-panel.hidden {
-      opacity: 0;
-      pointer-events: none;
-    }
-
-    .pre-kiln-card {
-      width: 480px;
-      background: rgba(30, 20, 15, 0.95);
-      border: 1px solid rgba(218, 165, 32, 0.4);
-      border-radius: 20px;
-      padding: 32px;
-      animation: cardIn 0.6s ease;
-    }
-
-    @keyframes cardIn {
-      from { opacity: 0; transform: translateY(30px) scale(0.95); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
-    }
-
-    .pre-kiln-title {
-      color: #DAA520;
-      font-size: 22px;
-      font-weight: 700;
-      letter-spacing: 6px;
-      text-align: center;
-      margin-bottom: 8px;
-    }
-
-    .pre-kiln-subtitle {
-      text-align: center;
-      font-size: 12px;
-      color: rgba(255, 248, 240, 0.5);
-      margin-bottom: 28px;
-    }
-
-    .param-group {
-      margin-bottom: 22px;
-    }
-
-    .param-label {
-      font-size: 13px;
-      color: #DAA520;
-      font-weight: 600;
-      letter-spacing: 2px;
-      margin-bottom: 10px;
-    }
-
-    .param-options {
-      display: flex;
-      gap: 10px;
-    }
-
-    .param-option {
-      flex: 1;
-      padding: 12px 10px;
-      border-radius: 10px;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      cursor: pointer;
-      transition: all 0.25s;
-      text-align: center;
-    }
-
-    .param-option:hover {
-      background: rgba(218, 165, 32, 0.08);
-      border-color: rgba(218, 165, 32, 0.3);
-    }
-
-    .param-option.active {
-      background: rgba(218, 165, 32, 0.18);
-      border-color: #DAA520;
-    }
-
-    .param-option-icon {
-      font-size: 22px;
-      margin-bottom: 4px;
-    }
-
-    .param-option-name {
-      font-size: 12px;
-      color: rgba(255, 248, 240, 0.8);
-    }
-
-    .param-option-desc {
-      font-size: 10px;
-      color: rgba(255, 248, 240, 0.4);
-      margin-top: 3px;
-    }
-
-    .fire-button {
-      width: 100%;
-      padding: 16px;
-      border-radius: 12px;
-      background: linear-gradient(135deg, #DAA520 0%, #B8860B 50%, #8B6914 100%);
-      border: none;
-      color: #1A0F0A;
-      font-size: 18px;
-      font-weight: 700;
-      letter-spacing: 8px;
-      cursor: pointer;
-      transition: all 0.3s;
-      font-family: inherit;
-      margin-top: 8px;
-      position: relative;
-      overflow: hidden;
-    }
-
-    .fire-button::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
-      transform: translateX(-100%);
-      animation: shimmer 2s infinite;
-    }
-
-    @keyframes shimmer {
-      100% { transform: translateX(100%); }
-    }
-
-    .fire-button:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 8px 30px rgba(218, 165, 32, 0.5);
-    }
-
-    /* ========= 开窑动画 HUD ========= */
-    .kiln-hud {
-      position: absolute;
-      inset: 0;
-      z-index: 50;
-      pointer-events: none;
-      display: none;
-    }
-
-    .kiln-hud.active {
-      display: block;
-    }
-
-    /* 温度计 */
-    .thermometer {
-      position: absolute;
-      right: 40px;
-      top: 50%;
-      transform: translateY(-50%);
-      width: 60px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      opacity: 0;
-      transition: opacity 0.5s;
-    }
-
-    .thermometer.visible {
-      opacity: 1;
-    }
-
-    .thermo-label {
-      font-size: 11px;
-      color: rgba(255, 248, 240, 0.5);
-      letter-spacing: 1px;
-      margin-bottom: 8px;
-    }
-
-    .thermo-bar {
-      width: 12px;
-      height: 200px;
-      background: rgba(255, 255, 255, 0.08);
-      border-radius: 6px;
-      position: relative;
-      overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-    }
-
-    .thermo-fill {
-      position: absolute;
-      bottom: 0;
-      width: 100%;
-      height: 0%;
-      border-radius: 6px;
-      background: linear-gradient(0deg, #FF4500, #FF8C00, #FFD700);
-      transition: height 1.5s ease-out;
-    }
-
-    .thermo-value {
-      font-size: 20px;
-      font-weight: 700;
-      color: #FF8C00;
-      margin-top: 10px;
-      text-shadow: 0 0 10px rgba(255, 140, 0, 0.5);
-    }
-
-    .thermo-unit {
-      font-size: 10px;
-      color: rgba(255, 248, 240, 0.4);
-    }
-
-    /* 阶段提示 */
-    .stage-text {
-      position: absolute;
-      top: 15%;
-      left: 50%;
-      transform: translateX(-50%);
-      font-size: 28px;
-      font-weight: 700;
-      color: #DAA520;
-      letter-spacing: 8px;
-      text-shadow: 0 0 30px rgba(218, 165, 32, 0.4);
-      opacity: 0;
-      transition: opacity 0.5s;
-    }
-
-    .stage-text.visible {
-      opacity: 1;
-    }
-
-    /* ========= 结果展示 ========= */
-    .result-panel {
-      position: absolute;
-      inset: 0;
-      z-index: 200;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      background: rgba(10, 6, 4, 0.85);
-    }
-
-    .result-panel.visible {
-      display: flex;
-    }
-
-    .result-card {
-      width: 420px;
-      background: rgba(30, 20, 15, 0.95);
-      border: 1px solid rgba(218, 165, 32, 0.5);
-      border-radius: 24px;
-      padding: 36px 32px;
-      text-align: center;
-      animation: resultIn 0.8s ease;
-    }
-
-    @keyframes resultIn {
-      from { opacity: 0; transform: scale(0.8) translateY(40px); }
-      to { opacity: 1; transform: scale(1) translateY(0); }
-    }
-
-    .rarity-stars {
-      margin-bottom: 12px;
-      letter-spacing: 4px;
-    }
-
-    .star {
-      font-size: 24px;
-      display: inline-block;
-      opacity: 0;
-      transform: scale(0);
-    }
-
-    .star.show {
-      animation: starPop 0.4s ease forwards;
-    }
-
-    @keyframes starPop {
-      0% { opacity: 0; transform: scale(0) rotate(-30deg); }
-      60% { transform: scale(1.3) rotate(5deg); }
-      100% { opacity: 1; transform: scale(1) rotate(0deg); }
-    }
-
-    .rarity-badge {
-      display: inline-block;
-      padding: 4px 16px;
-      border-radius: 20px;
-      font-size: 14px;
-      font-weight: 700;
-      letter-spacing: 3px;
-      margin-bottom: 16px;
-    }
-
-    .rarity-N  { background: rgba(150,150,150,0.2); border: 1px solid rgba(150,150,150,0.4); color: #B0B0B0; }
-    .rarity-R  { background: rgba(100,149,237,0.2); border: 1px solid rgba(100,149,237,0.4); color: #6495ED; }
-    .rarity-SR { background: rgba(186,85,211,0.2); border: 1px solid rgba(186,85,211,0.4); color: #BA55D3; }
-    .rarity-SSR { background: rgba(218,165,32,0.25); border: 1px solid #DAA520; color: #DAA520; text-shadow: 0 0 8px rgba(218,165,32,0.4); }
-    .rarity-UR { background: rgba(255,69,0,0.2); border: 1px solid #FF4500; color: #FF6347; text-shadow: 0 0 10px rgba(255,69,0,0.5); animation: urGlow 2s ease-in-out infinite; }
-
-    @keyframes urGlow {
-      0%, 100% { box-shadow: 0 0 10px rgba(255,69,0,0.3); }
-      50% { box-shadow: 0 0 25px rgba(255,69,0,0.6); }
-    }
-
-    .glaze-name {
-      font-size: 26px;
-      font-weight: 700;
-      color: #FFF8F0;
-      margin-bottom: 6px;
-      letter-spacing: 4px;
-    }
-
-    .glaze-subtitle {
-      font-size: 13px;
-      color: rgba(255, 248, 240, 0.5);
-      margin-bottom: 24px;
-    }
-
-    /* 文化彩蛋卡片 */
-    .culture-card {
-      background: rgba(218, 165, 32, 0.06);
-      border: 1px solid rgba(218, 165, 32, 0.25);
-      border-radius: 14px;
-      padding: 20px;
-      margin-bottom: 24px;
-      text-align: left;
-    }
-
-    .culture-card-title {
-      font-size: 12px;
-      color: #DAA520;
-      letter-spacing: 2px;
-      margin-bottom: 10px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .culture-card-title svg {
-      width: 14px;
-      height: 14px;
-    }
-
-    .culture-card-text {
-      font-size: 13px;
-      color: rgba(255, 248, 240, 0.85);
-      line-height: 1.8;
-    }
-
-    .culture-card-origin {
-      font-size: 11px;
-      color: rgba(218, 165, 32, 0.7);
-      margin-top: 10px;
-      padding-top: 10px;
-      border-top: 1px solid rgba(218, 165, 32, 0.15);
-    }
-
-    /* 结果操作按钮 */
-    .result-actions {
-      display: flex;
-      gap: 12px;
-    }
-
-    .result-btn {
-      flex: 1;
-      padding: 14px 0;
-      border-radius: 10px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.3s;
-      font-family: inherit;
-      border: none;
-      letter-spacing: 2px;
-    }
-
-    .result-btn-secondary {
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(218, 165, 32, 0.3);
-      color: rgba(255, 248, 240, 0.8);
-    }
-
-    .result-btn-secondary:hover {
-      background: rgba(255, 255, 255, 0.12);
-      border-color: #DAA520;
-    }
-
-    .result-btn-primary {
-      background: linear-gradient(135deg, #DAA520 0%, #B8860B 100%);
-      color: #1A0F0A;
-    }
-
-    .result-btn-primary:hover {
-      box-shadow: 0 4px 15px rgba(218, 165, 32, 0.4);
-      transform: translateY(-1px);
-    }
-
-    /* 返回按钮 */
-    .back-link {
-      position: absolute;
-      top: 24px;
-      left: 28px;
-      z-index: 300;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      color: rgba(255, 248, 240, 0.6);
-      font-size: 14px;
-      cursor: pointer;
-      text-decoration: none;
-      transition: color 0.2s;
-    }
-
-    .back-link:hover {
-      color: #DAA520;
-    }
-
-    .back-link svg {
-      width: 18px;
-      height: 18px;
-    }
-
-    /* 音效按钮 */
-    .sound-toggle {
-      position: absolute;
-      top: 24px;
-      right: 28px;
-      z-index: 300;
-      width: 36px;
-      height: 36px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      color: rgba(255, 248, 240, 0.6);
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: all 0.2s;
-    }
-
-    .sound-toggle:hover {
-      background: rgba(218, 165, 32, 0.15);
-      border-color: rgba(218, 165, 32, 0.4);
-      color: #DAA520;
-    }
-
-    /* 烟雾遮罩 */
-    .smoke-overlay {
-      position: absolute;
-      inset: 0;
-      z-index: 40;
-      background: radial-gradient(ellipse at center, rgba(80,60,40,0.9) 0%, transparent 70%);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 1s;
-    }
-
-    .smoke-overlay.visible {
-      opacity: 1;
-    }
-  </style>
   <link rel="stylesheet" href="/src/polish.css">
+  <link rel="stylesheet" href="/src/kiln.css">
 </head>
 <body>
-  <div class="orientation-warning">
-    <svg class="rotate-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-      <rect x="5" y="2" width="14" height="20" rx="2"/>
-      <path d="M10 18h4"/>
-    </svg>
-    <h2>请横屏体验</h2>
-    <p>窑窑领先 · 数字陶瓷工坊<br/>横屏可获得最佳视觉效果</p>
+<main id="firing" data-phase="idle">
+  <div class="kiln-room" aria-hidden="true"></div>
+  <div class="hearth">
+    <div class="ember-light"></div>
+    <div id="kilnCanvas" aria-label="拖动旋转陶瓷"></div>
+    <canvas id="flames" width="540" height="450" aria-hidden="true"></canvas>
+    <div class="brick-door" aria-hidden="true"><i></i></div>
+    <button id="kilnSeal" aria-label="揭开窑印" hidden>启</button>
+    <div class="kiln-caption"><span id="vessel"></span><small>拖动旋转</small></div>
   </div>
-  <div id="app">
-    <!-- 3D画布 -->
-    <div class="kiln-canvas" id="kilnCanvas"></div>
-
-    <!-- 烟雾遮罩 -->
-    <div class="smoke-overlay" id="smokeOverlay"></div>
-
-    <!-- 返回 -->
-    <a href="/" class="back-link" target="_top">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <path d="M19 12H5M12 19l-7-7 7-7"/>
-      </svg>
-      返回
-    </a>
-
-    <!-- ========= 开窑前参数选择 ========= -->
-    <div class="pre-kiln-panel" id="preKilnPanel">
-      <div class="pre-kiln-card">
-        <div class="pre-kiln-title">千窑一梦</div>
-        <div class="pre-kiln-subtitle">选择烧制参数，开启窑变之旅</div>
-
-        <div class="param-group">
-          <div class="param-label">胎土配方</div>
-          <div class="param-options" id="clayOptions">
-            <div class="param-option active" data-clay="kaolin">
-              <div class="param-option-icon">🏔</div>
-              <div class="param-option-name">高岭土</div>
-              <div class="param-option-desc">白润细腻</div>
-            </div>
-            <div class="param-option" data-clay="porcelain">
-              <div class="param-option-icon">💎</div>
-              <div class="param-option-name">瓷石</div>
-              <div class="param-option-desc">透亮坚硬</div>
-            </div>
-            <div class="param-option" data-clay="feldspar">
-              <div class="param-option-icon">🔥</div>
-              <div class="param-option-name">长石</div>
-              <div class="param-option-desc">窑变丰富</div>
-            </div>
-          </div>
-        </div>
-
-        <div class="param-group">
-          <div class="param-label">窑温曲线</div>
-          <div class="param-options" id="tempOptions">
-            <div class="param-option active" data-temp="slow">
-              <div class="param-option-icon">🌅</div>
-              <div class="param-option-name">慢烧</div>
-              <div class="param-option-desc">均匀稳定</div>
-            </div>
-            <div class="param-option" data-temp="fast">
-              <div class="param-option-icon">⚡</div>
-              <div class="param-option-name">快烧</div>
-              <div class="param-option-desc">变化剧烈</div>
-            </div>
-          </div>
-        </div>
-
-        <div class="param-group">
-          <div class="param-label">烧制气氛</div>
-          <div class="param-options" id="atmosOptions">
-            <div class="param-option active" data-atmos="oxidation">
-              <div class="param-option-icon">☀</div>
-              <div class="param-option-name">氧化</div>
-              <div class="param-option-desc">色彩明快</div>
-            </div>
-            <div class="param-option" data-atmos="reduction">
-              <div class="param-option-icon">🌙</div>
-              <div class="param-option-name">还原</div>
-              <div class="param-option-desc">深邃幽变</div>
-            </div>
-          </div>
-        </div>
-
-        <button class="fire-button" id="fireBtn">点 火 开 窑</button>
-      </div>
-    </div>
-
-    <!-- ========= 开窑动画 HUD ========= -->
-    <div class="kiln-hud" id="kilnHud">
-      <div class="stage-text" id="stageText"></div>
-      <div class="thermometer" id="thermometer">
-        <div class="thermo-label">窑温</div>
-        <div class="thermo-bar">
-          <div class="thermo-fill" id="thermoFill"></div>
-        </div>
-        <div class="thermo-value" id="thermoValue">25</div>
-        <div class="thermo-unit">°C</div>
-      </div>
-    </div>
-
-    <!-- ========= 结果面板 ========= -->
-    <div class="result-panel" id="resultPanel">
-      <div class="result-card">
-        <div class="rarity-stars" id="rarityStars"></div>
-        <div class="rarity-badge" id="rarityBadge"></div>
-        <div class="glaze-name" id="glazeName"></div>
-        <div class="glaze-subtitle" id="glazeSubtitle"></div>
-        <div class="culture-card">
-          <div class="culture-card-title">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
-            </svg>
-            文化彩蛋
-          </div>
-          <div class="culture-card-text" id="cultureText"></div>
-          <div class="culture-card-origin" id="cultureOrigin"></div>
-        </div>
-        <div class="result-actions">
-          <button class="result-btn result-btn-secondary" id="reFireBtn">再烧一窑</button>
-          <button class="result-btn result-btn-secondary" id="toArchiveBtn" style="border-color: rgba(218,165,32,0.4); color: #DAA520;">我的窑藏</button>
-          <button class="result-btn result-btn-primary" id="shareBtn">分享作品</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <script type="module" src="/src/site-chrome.ts"></script>
-  <script type="module" src="/src/kiln-main.ts"></script>
-</body>
-</html>
+  <aside class="kiln-desk">
+    <section id="preKilnPanel">
+      <div class="eyebrow">叁　/　窑火</div>
+      <h1>入窑候火</h1>
+      <p id="firingBase" class="mb-4 text-sm text-[#e0be8e]"></p>
+      <fieldset id="kilnOptions" aria-describedby="kilnHint"><legend>窑炉</legend>
+        <button data-kiln="electric" aria-pressed="false">电窑</button>
+        <button data-kiln="gas" aria-pressed="true">气窑</button>
+        <button data-kiln="wood" aria-pressed="false">柴窑</button>
+      </fieldset>
+      <p id="kilnHint" aria-live="polite"></p>
+      <fieldset id="atmosOptions"><legend>窑内气氛</legend>
+        <button data-atmos="oxidation" aria-pressed="true">氧化烧</button>
+        <button data-atmos="reduction">还原烧</button>
+      </fieldset>
+      <fieldset id="holdOptions" aria-describedby="holdHint"><legend>高温保温</legend>
+        <button data-hold="short" aria-pressed="false">短时</button>
+        <button data-hold="standard" aria-pressed="true">常规</button>
+        <button data-hold="long" aria-pressed="false">延长</button>
+      </fieldset>
+      <p id="holdHint" aria-live="polite" class="-mt-1 mb-3 text-xs text-[#dcbf97]"></p>
+      <fieldset id="coolOptions"><legend>冷却方式</legend>
+        <button data-cooling="natural" aria-pressed="true">自然冷却</button>
+        <button data-cooling="slow" aria-pressed="false">缓冷</button>
+      </fieldset>
+      <div class="flex justify-between items-center mb-3"><small id="peak"></small><small>揭窑见釉色与品级</small></div>
+      <button class="kiln-primary" id="fireBtn">点 火 入 窑</button>
+      <a href="/glaze.html" class="back-glaze">返回上釉</a>
+    </section>
+    <section id="kilnHud" hidden>
+      <div class="eyebrow">叁　/　守火</div>
+      <h1 id="stageText" aria-live="polite"></h1>
+      <p id="stageNote"></p>
+      <div class="reading"><span id="thermoValue">25</span> °C</div>
+      <div class="kiln-track"><i id="thermoFill"></i></div>
+      <div class="steps"><span>升温</span><span>熔釉</span><span>保温</span><span>冷却</span><span>开窑</span></div>
+      <div class="recipe"></div>
+      <button id="skipFire" class="kiln-secondary">略过烧制动画</button>
+      <button id="openKiln" class="kiln-primary" hidden>揭 窑 见 瓷</button>
+    </section>
+    <section id="resultPanel" hidden>
+      <div class="flex justify-between items-center"><div class="eyebrow">叁　/　出窑</div><span id="rarityBadge"></span></div>
+      <h1 id="glazeName"></h1>
+      <p id="glazeSubtitle"></p>
+      <div class="recipe"></div>
+      <div class="kiln-story"><strong>窑边小记</strong><p id="cultureText"></p></div>
+      <button id="glazeBook" type="button"></button>
+      <p id="saveStatus" role="status"></p>
+      <button class="kiln-primary" id="shareBtn">保存成品图</button>
+      <div class="kiln-actions"><button id="reFireBtn">再烧一窑</button><a href="/archive.html" id="toArchiveBtn">我的窑藏</a></div>
+    </section>
+  </aside>
+</main>
+<script type="module" src="/src/site-chrome.ts"></script>
+<script type="module" src="/src/kiln-main.ts"></script>
+</body></html>

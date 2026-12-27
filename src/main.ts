@@ -1,19 +1,24 @@
+import { atBooth } from './shared/booth'
+import { lightStudio, wetClay } from './shared/finishes'
+import { vesselGeometry } from './shared/vessel'
 import './index.css'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
+import { strokeWeight } from './orders'
+import { activeOrder, stageUrl } from './commission-ui'
 import { shapePresets } from './data/shape-presets'
 import { colorConfigs } from './data/color-configs'
 import { patternConfigs } from './data/pottery-patterns'
 import { getPerfTier } from './shared/mobile-detect'
 import { saveSession, loadSession } from './shared/session-store'
 import { createTeapotExtras, removeTeapotExtras } from './shared/teapot-extras'
-import { initAuth } from './shared/auth-module'
+
 
 // ========== 主应用 ==========
 class PotteryApp {
   private container: HTMLElement
   private scene!: THREE.Scene
-  private camera!: THREE.PerspectiveCamera
+  private camera!: THREE.OrthographicCamera
   private renderer!: THREE.WebGLRenderer
   private controls!: OrbitControls
   private pottery!: THREE.Group
@@ -28,9 +33,13 @@ class PotteryApp {
   private patternOpacity: number = 0.7
   private isDragging = false
   private lastMouseY = 0
-  private mode: 'rotate' | 'push' | 'pull' | 'lift' | 'press' | 'scrape' | 'smooth' | 'cut' = 'rotate'
+  private lastMouseX=0
+  private dragSide=1
+  private strokePointer:number|null=null
+  private mode: 'rotate' | 'sculpt' | 'lift' | 'press' | 'smooth' | 'cut' = 'rotate'
   private canvasContainer!: HTMLElement
-  private profileBackup: number[] = []
+  private history: {profile:number[],offsets:number[]}[]=[]
+  private tipTimer=0
   // 茶壶额外部件
   private teapotExtras: THREE.Object3D[] = []
   // Raycaster 用来定位用户点击的陶器位置
@@ -42,6 +51,9 @@ class PotteryApp {
   private sculptStrength: number = 0.02  // 力度（0.005-0.08）
   // 命中位置高亮环（3D Torus 跟随鼠标悬停点）
   private highlightRing!: THREE.Mesh
+  private readonly guide = document.createElement('div')
+  private readonly marker = new THREE.Vector3()
+  private readonly guideInfo = document.querySelector<HTMLOutputElement>('.shape-guide')
   private hoverHitPoint = new THREE.Vector3()
   private hoverHitNormal = new THREE.Vector3()
 
@@ -61,7 +73,7 @@ class PotteryApp {
       this.setupControls()
       this.bindEvents()
       this.animate()
-    }, 1500)
+    }, activeOrder?100:1500)
   }
 
   private renderLoading() {
@@ -77,9 +89,12 @@ class PotteryApp {
 
   private setupThreeJS() {
     this.scene = new THREE.Scene()
+    lightStudio(this.scene)
+    this.scene.environmentIntensity = .32
 
-    this.camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000)
-    this.camera.position.set(0, 0.5, 5)
+    this.camera = new THREE.OrthographicCamera(-1,1,2,-2,.1,100)
+    this.frameWheel()
+    this.camera.position.set(0,0,5.65)
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' })
     this.renderer.setClearColor(0x000000, 0)
@@ -204,10 +219,14 @@ class PotteryApp {
     const session = loadSession()
     if (session && session.profile.length > 0 && shapePresets[session.shape]) {
       this.currentShape = session.shape
+      document.querySelectorAll<HTMLElement>('.shape-card').forEach(card => {
+        card.classList.toggle('active',card.dataset.shape === session.shape)
+      })
       this.currentColor = session.color
       this.potteryProfile = [...session.profile]
       this.heightOffsets = session.heightOffsets ? [...session.heightOffsets] : new Array(session.profile.length).fill(0)
     } else {
+      if(activeOrder) this.currentShape=activeOrder.shape.id
       this.initPotteryProfile()
     }
 
@@ -230,17 +249,7 @@ class PotteryApp {
 
   private initPotteryMaterial() {
     const config = colorConfigs[this.currentColor as keyof typeof colorConfigs] || colorConfigs.clay1
-    this.potteryMaterial = new THREE.MeshPhysicalMaterial({
-      color: config.color,
-      roughness: 0.75,
-      metalness: 0.02,
-      clearcoat: 0.08,
-      clearcoatRoughness: 0.8,
-      sheen: 0.15,
-      sheenRoughness: 0.7,
-      sheenColor: new THREE.Color(0xCCAA88),
-      envMapIntensity: 0.3
-    })
+    this.potteryMaterial = wetClay(config.color)
   }
 
   private initPotteryProfile() {
@@ -257,7 +266,10 @@ class PotteryApp {
   private updatePotteryMesh() {
     // 移除旧主体
     const oldMesh = this.pottery.getObjectByName('potteryMesh')
-    if (oldMesh) this.pottery.remove(oldMesh)
+    if (oldMesh instanceof THREE.Mesh) {
+      oldMesh.geometry.dispose()
+      this.pottery.remove(oldMesh)
+    }
 
     const preset = shapePresets[this.currentShape]
     const totalHeight = preset ? preset.height : 1.7
@@ -274,8 +286,7 @@ class PotteryApp {
       points.push(new THREE.Vector2(this.potteryProfile[i] * scale, baseY + offsetY))
     }
 
-    const geometry = new THREE.LatheGeometry(points, 64)
-    geometry.computeVertexNormals()
+    const geometry = vesselGeometry(points,64)
 
     const mesh = new THREE.Mesh(geometry, this.potteryMaterial)
     mesh.name = 'potteryMesh'
@@ -286,19 +297,40 @@ class PotteryApp {
     // 茶壶额外部件
     this.removeTeapotExtras()
     if (this.currentShape === 'teapot') {
-      this.teapotExtras = createTeapotExtras(this.pottery, this.potteryMaterial, totalHeight * scale, scale)
+      this.teapotExtras = createTeapotExtras(this.pottery, this.potteryMaterial, totalHeight * scale, scale, this.potteryProfile, this.heightOffsets)
     }
 
     // 更新控制器目标点（陶艺视觉中心）
-    this.updateControlsTarget(totalHeight * scale)
+    this.updateControlsTarget((totalHeight+(this.heightOffsets.at(-1) ?? 0)) * scale)
 
     this.persistSession()
+    document.dispatchEvent(new Event('wheel-profile'))
+  }
+
+  private frameWheel() {
+    const aspect = window.innerWidth / window.innerHeight
+    const half = Math.max(2,1.7/aspect)
+    Object.assign(this.camera,{left:-half*aspect,right:half*aspect,top:half,bottom:-half})
+    this.camera.updateProjectionMatrix()
+  }
+
+  private frontView() {
+    this.controls.enableDamping=false
+    this.controls.update()
+    this.camera.position.set(0,this.controls.target.y,5.65)
+    this.camera.zoom=1
+    this.camera.updateProjectionMatrix()
+    this.pottery.rotation.y=0
+    this.controls.update()
+    this.controls.enableDamping=true
   }
 
   private updateControlsTarget(potteryHeight: number) {
     if (this.controls) {
       // 目标点对准陶艺垂直中心
-      this.controls.target.set(0, this.pottery.position.y + potteryHeight * 0.45, 0)
+      const y=this.pottery.position.y + potteryHeight * .6
+      this.camera.position.y+=y-this.controls.target.y
+      this.controls.target.set(0,y,0)
       this.controls.update()
     }
   }
@@ -315,7 +347,7 @@ class PotteryApp {
   private setShape(shapeId: string) {
     if (!shapePresets[shapeId]) return
     this.currentShape = shapeId
-    this.saveBackup()
+    this.history=[]
     this.initPotteryProfile()
     this.updatePotteryMesh()
     // 移除旧纹样（形状变了纹样也失效）
@@ -413,21 +445,22 @@ class PotteryApp {
     }
     // 命中点世界坐标 → 陶器局部 Y → profile 数组下标
     const localY = hits[0].point.y - this.pottery.position.y
-    const preset = shapePresets[this.currentShape]
-    const totalHeight = (preset?.height ?? 1.7) * 0.7
-    const t = Math.max(0, Math.min(1, localY / totalHeight))
-    this.hitProfileIndex = t * (this.potteryProfile.length - 1)
+    const height = shapePresets[this.currentShape].height
+    const levels = this.potteryProfile.map((_,i)=>(height*i/16+(this.heightOffsets[i] ?? 0))*.7)
+    const next = levels.findIndex(y=>y>=localY)
+    this.hitProfileIndex = next < 0 ? 16 : next === 0 ? 0 :
+      next - 1 + (localY-levels[next-1])/(levels[next]-levels[next-1])
     this.hasHitPottery = true
     return true
   }
 
-  private modifyPottery(deltaY: number) {
-    if (!this.hasHitPottery) return
-    const sensitivity = 0.003
-    const amount = deltaY * sensitivity
-    if (this.mode === 'push') {
-      this.applyAroundHit(-amount)
-    } else if (this.mode === 'pull') {
+  private modifyPottery(x:number,y:number) {
+    const delta=this.mode==='sculpt'?(x-this.lastMouseX)*this.dragSide:y-this.lastMouseY
+    this.lastMouseX=x
+    this.lastMouseY=y
+    if(!delta || !this.hasHitPottery) return
+    const amount=delta*this.sculptStrength*.16
+    if(this.mode==='sculpt'){
       this.applyAroundHit(amount)
     } else if (this.mode === 'lift') {
       // 提口：绝对向上移动命中区域顶点
@@ -438,12 +471,6 @@ class PotteryApp {
     } else if (this.mode === 'smooth') {
       // 抚平：drag 强度越大抹得越多次
       this.applySmooth(Math.abs(amount))
-    } else if (this.mode === 'scrape') {
-      // 刮削：只削减比邻居高的凸起区域
-      this.applyScrape(Math.abs(amount) + 0.002)
-    } else if (this.mode === 'cut') {
-      // 切割：单次执行，不需要持续拖拽
-      // 在 mousedown 时已调用，这里不再重复
     }
     this.updatePotteryMesh()
   }
@@ -458,16 +485,12 @@ class PotteryApp {
     const radius = this.sculptRange
     for (let i = 0; i < this.potteryProfile.length; i++) {
       const dist = Math.abs(i - center)
-      if (dist > radius * 1.5) continue
-      const falloff = Math.exp(-(dist * dist) / (radius * 0.7) ** 2)
-      this.potteryProfile[i] = Math.max(0.3, Math.min(2.8, this.potteryProfile[i] + amount * falloff))
+      const falloff = strokeWeight(dist,radius)
+      this.potteryProfile[i] = Math.max(Math.min(.3,shapePresets[this.currentShape].profile[i]), Math.min(2.8, this.potteryProfile[i] + amount * falloff))
     }
-    const lo = Math.max(0, Math.floor(center - radius - 1))
-    const hi = Math.min(this.potteryProfile.length - 1, Math.ceil(center + radius + 1))
-    this.smoothProfile(lo, hi)
+
   }
 
-  /** 抚平：在命中位置周围多次执行 smooth */
   /** 提口/按压：绝对上下移动命中区域的顶点（修改 heightOffsets） */
   private applyHeightOffset(amount: number) {
     const center = Math.round(this.hitProfileIndex)
@@ -477,15 +500,13 @@ class PotteryApp {
     for (let i = Math.max(0, center - radius); i <= Math.min(len - 1, center + radius); i++) {
       const dist = Math.abs(i - center)
       const weight = Math.exp(-dist * dist / (radius * radius * 0.5))  // 高斯衰减
-      this.heightOffsets[i] += amount * weight * this.sculptStrength * 15
+      this.heightOffsets[i] += amount * weight * .3
     }
 
-    // 防止底部顶点被拉到 y < 0（穿模）
-    if (amount < 0) {
-      for (let i = 0; i < len; i++) {
-        const baseY = (i / (len - 1)) // 归一化 0~1
-        this.heightOffsets[i] = Math.max(-baseY * 0.8, this.heightOffsets[i])
-      }
+    const step=shapePresets[this.currentShape].height/(len-1)
+    this.heightOffsets[0]=0
+    for(let i=1;i<len;i++){
+      this.heightOffsets[i]=Math.max(this.heightOffsets[i-1]-step*.96,this.heightOffsets[i])
     }
   }
 
@@ -501,78 +522,33 @@ class PotteryApp {
     }
   }
 
-  /** 刮削：只削减比邻居高的凸起区域 */
-  private applyScrape(strength: number) {
-    const center = Math.round(this.hitProfileIndex)
-    const radius = 2 // 刮削影响范围较窄
-    for (let i = Math.max(1, center - radius); i <= Math.min(this.potteryProfile.length - 2, center + radius); i++) {
-      const left = this.potteryProfile[i - 1]
-      const right = this.potteryProfile[i + 1]
-      const avg = (left + right) / 2
-      // 只有当前值高于邻居平均值时才削减
-      if (this.potteryProfile[i] > avg) {
-        const excess = this.potteryProfile[i] - avg
-        this.potteryProfile[i] = Math.max(0.3, this.potteryProfile[i] - excess * Math.min(1, strength * 40))
-      }
-    }
-    this.smoothProfile(Math.max(0, center - radius), Math.min(this.potteryProfile.length - 1, center + radius))
-  }
-
-  /** 切割：在命中点处截断，上方快速收紧，带微卷边效果 */
+  // Keep 17 control points for the decoration bands and order scoring.
   private applyCut() {
-    const cutIndex = Math.round(this.hitProfileIndex)
-    if (cutIndex < 2 || cutIndex >= this.potteryProfile.length - 1) return
-
-    // 命中点以上的部分快速收紧
-    for (let i = cutIndex + 1; i < this.potteryProfile.length; i++) {
-      const t = (i - cutIndex) / (this.potteryProfile.length - cutIndex)
-      const shrink = 1 - t * 0.8 // 越往上收得越紧
-      this.potteryProfile[i] *= Math.max(0.2, shrink)
+    const end=this.potteryProfile.length-1
+    const height=shapePresets[this.currentShape].height
+    const levels=this.heightOffsets.map((d,i)=>height*i/end+d)
+    const sample=(values:number[],index:number)=>{
+      const i=Math.floor(index)
+      return values[i]+(values[Math.min(i+1,end)]-values[i])*(index-i)
     }
-
-    // 命中点处微卷边（口沿处稍微外翻）
-    if (cutIndex + 1 < this.potteryProfile.length) {
-      this.potteryProfile[cutIndex] = Math.min(2.8, this.potteryProfile[cutIndex] * 1.08)
+    const cut=this.hitProfileIndex
+    const top=sample(levels,cut)
+    if(top<height*.18 || levels[end]-top<height*.012){
+      this.showFeedback('切线离底足或口沿太近，请往中间移')
+      return
     }
-    if (cutIndex + 1 < this.potteryProfile.length) {
-      this.potteryProfile[cutIndex + 1] = Math.min(2.8, this.potteryProfile[cutIndex + 1] * 1.05)
-    }
-
-    this.smoothProfile(Math.max(0, cutIndex - 1), this.potteryProfile.length - 1)
-  }
-
-  private expandPottery(amount: number, start: number, end: number) {
-    for (let i = start; i < end; i++) {
-      const distance = Math.abs(i - (start + end) / 2) / ((end - start) / 2)
-      const factor = 1 - distance * 0.5
-      this.potteryProfile[i] = Math.max(0.4, Math.min(2.8, this.potteryProfile[i] + amount * factor))
-    }
-    this.smoothProfile(start, end)
-  }
-
-  private pullUpPottery() {
-    for (let i = 8; i < 14; i++) {
-      this.potteryProfile[i] = Math.max(0.3, this.potteryProfile[i] - 0.03)
-    }
-    this.smoothProfile(8, 16)
-    this.showFeedback('提拉成型...')
-  }
-
-  private pressDownPottery() {
-    for (let i = 4; i < 10; i++) {
-      this.potteryProfile[i] = Math.min(2.5, this.potteryProfile[i] + 0.02)
-    }
-    for (let i = 14; i < 17; i++) {
-      this.potteryProfile[i] = Math.max(0.3, this.potteryProfile[i] - 0.01)
-    }
-    this.smoothProfile(4, 17)
-    this.showFeedback('按压收口...')
+    this.saveBackup()
+    this.potteryProfile=this.potteryProfile.map((_,i)=>sample(this.potteryProfile,cut*i/end))
+    this.heightOffsets=levels.map((_,i)=>sample(levels,cut*i/end)-height*i/end)
+    this.updatePotteryMesh()
+    this.showFeedback('已切去上段 · Ctrl + Z 撤销')
   }
 
   private smoothProfile(start: number, end: number) {
-    for (let i = start + 1; i < end - 1; i++) {
+    const original=[...this.potteryProfile]
+    for (let i = start + 1; i < end; i++) {
       this.potteryProfile[i] = (
-        this.potteryProfile[i - 1] * 0.3 +
+        original[i - 1] * 0.3 +
         this.potteryProfile[i] * 0.4 +
         this.potteryProfile[i + 1] * 0.3
       )
@@ -580,12 +556,15 @@ class PotteryApp {
   }
 
   private saveBackup() {
-    this.profileBackup = [...this.potteryProfile]
+    this.history.push({profile:[...this.potteryProfile],offsets:[...this.heightOffsets]})
+    if(this.history.length>30) this.history.shift()
   }
 
   private undoPottery() {
-    if (this.profileBackup.length > 0) {
-      this.potteryProfile = [...this.profileBackup]
+    const last=this.history.pop()
+    if(last) {
+      this.potteryProfile=last.profile
+      this.heightOffsets=last.offsets
       this.updatePotteryMesh()
       this.showFeedback('已撤销')
     }
@@ -600,10 +579,14 @@ class PotteryApp {
 
   // ========== 模式 ==========
 
-  private setMode(mode: 'rotate' | 'push' | 'pull' | 'lift' | 'press' | 'scrape' | 'smooth' | 'cut') {
+  private setMode(mode: 'rotate' | 'sculpt' | 'lift' | 'press' | 'smooth' | 'cut') {
+    this.onMouseUp(false)
     this.mode = mode
+    this.controls.enabled = mode === 'rotate'
     this.updateModeUI()
-    this.updateToolbarUI()
+    const hints={rotate:'拖动旋转 · F 正视',sculpt:'向内拖收窄，向外拖扩张 · 拖空白处旋转',lift:'拖动抬高局部',press:'拖动压低局部',smooth:'在凹凸处拖动，柔化轮廓',cut:'上下拖动金线，松手切去上段 · Esc 取消'}
+    this.showFeedback(hints[mode])
+
   }
 
   private updateModeUI() {
@@ -619,7 +602,7 @@ class PotteryApp {
   private setupLights() {
     this.scene.add(new THREE.AmbientLight(0xFFF8F0, 0.8))
 
-    const mainLight = new THREE.DirectionalLight(0xFFE4C4, 1.8)
+    const mainLight = new THREE.DirectionalLight(0xFFE4C4, 1.56)
     mainLight.position.set(-4, 6, 5)
     mainLight.castShadow = true
     mainLight.shadow.mapSize.width = getPerfTier().shadowMapSize
@@ -656,12 +639,13 @@ class PotteryApp {
   private setupControls() {
     this.controls = new OrbitControls(this.camera, this.renderer.domElement)
     this.controls.enableDamping = true
+    this.controls.enablePan = false
     this.controls.dampingFactor = 0.05
-    this.controls.minDistance = 2
-    this.controls.maxDistance = 10
+    this.controls.minZoom = .65
+    this.controls.maxZoom = 2.6
     this.controls.maxPolarAngle = Math.PI * 0.85
     this.controls.minPolarAngle = Math.PI * 0.15
-    this.controls.target.set(0, -1.3, 0)
+    this.updateControlsTarget((shapePresets[this.currentShape].height+(this.heightOffsets.at(-1) ?? 0)) * 0.7)
     this.controls.update()
   }
 
@@ -670,59 +654,82 @@ class PotteryApp {
   private bindEvents() {
     const canvas = this.renderer.domElement
 
-    canvas.addEventListener('mousedown', (e) => this.onMouseDown(e))
-    canvas.addEventListener('mousemove', (e) => this.onMouseMove(e))
-    canvas.addEventListener('mouseup', () => this.onMouseUp())
-    canvas.addEventListener('mouseleave', () => this.onMouseUp())
-    canvas.addEventListener('touchstart', (e) => this.onTouchStart(e))
-    canvas.addEventListener('touchmove', (e) => this.onTouchMove(e))
-    canvas.addEventListener('touchend', () => this.onMouseUp())
+    // Choose the gesture before OrbitControls handles pointerdown.
+    this.controls.mouseButtons.RIGHT=THREE.MOUSE.ROTATE
+    canvas.addEventListener('pointerdown',e=>this.beginStroke(e),true)
+    canvas.addEventListener('pointermove',e=>this.moveStroke(e))
+    canvas.addEventListener('pointerup',e=>{
+      if(e.pointerId===this.strokePointer) this.onMouseUp()
+    })
+    const cancel=(e:PointerEvent)=>{
+      if(e.pointerId===this.strokePointer) this.onMouseUp(false)
+    }
+    canvas.addEventListener('pointercancel',cancel)
+    canvas.addEventListener('lostpointercapture',cancel)
+    canvas.addEventListener('pointerleave',()=>{if(!this.isDragging) this.highlightRing.visible=false})
     document.addEventListener('keydown', (e) => this.onKeyDown(e))
 
     this.setupToolbarEvents()
     this.renderUI()
+    this.bindToolSettings()
+    if(activeOrder) {
+      this.setMode('sculpt')
+      this.container.querySelectorAll<HTMLAnchorElement>('.nav-btn').forEach(a=>a.href=stageUrl(a.dataset.href ?? '/'))
+    }
+    if (this.guideInfo) {
+      this.guide.className = 'adjust-point'
+      this.guide.textContent = '从这里横拖'
+      document.body.append(this.guide)
+    }
   }
 
-  private onMouseDown(e: MouseEvent) {
-    if (this.mode === 'rotate') {
-      this.controls.enabled = true
+  private showAdjustPoint() {
+    const index = this.guideInfo?.dataset.index
+    if (!index || this.isDragging) {
+      this.guide.hidden = true
       return
     }
-    // 必须命中陶器才能进入塑形
-    if (!this.castToPottery(e.clientX, e.clientY)) {
-      this.showFeedback('请点击陶器表面开始塑形')
-      return
-    }
-    this.controls.enabled = false
-    // 切割是一次次操作，点击即执行
-    if (this.mode === 'cut') {
-      this.saveBackup()
-      this.applyCut()
-      this.updatePotteryMesh()
-      this.showFeedback('切割完成')
-      return
-    }
-    this.isDragging = true
-    this.lastMouseY = e.clientY
-    this.saveBackup()
+    const i = Number(index)
+    const h = shapePresets[this.currentShape].height*i/16 + (this.heightOffsets[i] ?? 0)
+    const angle = this.controls.getAzimuthalAngle()
+    const radius = this.potteryProfile[i]*.7
+    this.marker.set(radius*Math.sin(angle),this.pottery.position.y+h*.7,radius*Math.cos(angle)).project(this.camera)
+    const offset=radius*.55*this.camera.zoom/(this.camera.right-this.camera.left)
+    this.guide.style.left = ((this.marker.x+1)*50+offset*100)+'%'
+    this.guide.textContent=this.guideInfo?.dataset.direction ?? '从这里横拖'
+    this.guide.style.top = (1-this.marker.y)*50+'%'
+    this.guide.hidden = false
   }
 
-  private onMouseMove(e: MouseEvent) {
-    // 非旋转模式下，悬停 / 拖动时都更新高亮环位置
-    if (this.mode !== 'rotate') {
-      if (this.castToPottery(e.clientX, e.clientY)) {
-        this.updateHighlightRing()
-      } else if (!this.isDragging) {
-        this.highlightRing.visible = false
-      }
-    } else {
-      this.highlightRing.visible = false
-    }
+  private beginStroke(e:PointerEvent){
+    if(this.isDragging || !e.isPrimary) return
+    const rotate=this.mode==='rotate'||e.button!==0||!this.castToPottery(e.clientX,e.clientY)
+    this.controls.enabled=rotate
+    if(rotate) return
+    this.strokePointer=e.pointerId
+    this.renderer.domElement.setPointerCapture(e.pointerId)
+    const rect=this.renderer.domElement.getBoundingClientRect()
+    this.dragSide=e.clientX<rect.left+rect.width/2?-1:1
+    this.lastMouseX=e.clientX
+    this.lastMouseY=e.clientY
+    this.isDragging=true
+    this.updateHighlightRing()
+    if(this.mode!=='cut') this.saveBackup()
+  }
 
-    if (!this.isDragging || this.mode === 'rotate') return
-    const deltaY = e.clientY - this.lastMouseY
-    this.lastMouseY = e.clientY
-    this.modifyPottery(deltaY)
+  private moveStroke(e:PointerEvent){
+    if(this.mode==='rotate'||!e.isPrimary) return
+    if(!this.isDragging){
+      if(!e.buttons && this.castToPottery(e.clientX,e.clientY)) this.updateHighlightRing()
+      else this.highlightRing.visible=false
+      return
+    }
+    if(this.strokePointer!==e.pointerId) return
+    if(this.mode==='cut') this.previewCut(e.clientX,e.clientY)
+    else {
+      this.modifyPottery(e.clientX,e.clientY)
+      this.updateHighlightRing()
+    }
   }
 
   /** 把高亮环移到当前 hitProfileIndex 对应位置，半径跟陶器+sculptRange 联动 */
@@ -732,77 +739,75 @@ class PotteryApp {
     const profileLength = this.potteryProfile.length
     const t = this.hitProfileIndex / (profileLength - 1)
     const baseY = t * totalHeight
-    const idx = Math.round(this.hitProfileIndex)
-    const offsetY = (this.heightOffsets[idx] || 0) * 0.7
-    const y = this.pottery.position.y + baseY + offsetY
-    const radius = (this.potteryProfile[idx] ?? 1) * 0.7
+    const idx = Math.floor(this.hitProfileIndex)
+    const value=(a:number[])=>THREE.MathUtils.lerp(a[idx],a[Math.min(idx+1,profileLength-1)],this.hitProfileIndex-idx)
+    const y=this.pottery.position.y+baseY+value(this.heightOffsets)*.7
+    const radius=value(this.potteryProfile)*.7+.015
     // 范围越大，环的纵向"高度"越大（视觉上=雕刻波及多少层）
     const rangeScale = Math.max(0.4, this.sculptRange / 3)
     this.highlightRing.position.set(0, y, 0)
     this.highlightRing.scale.set(radius / 0.15, radius / 0.15, rangeScale)
     // 力度越大环越亮
     const mat = this.highlightRing.material as THREE.MeshBasicMaterial
-    mat.opacity = 0.45 + Math.min(0.45, this.sculptStrength * 10)
+    mat.depthTest=this.mode!=='cut'
+    mat.color.setHex(this.mode==='cut'?0xffdc76:0xc8a46e)
+    mat.opacity = this.mode==='cut'?1:0.45 + Math.min(0.45, this.sculptStrength * 10)
     this.highlightRing.visible = true
   }
 
-  private onMouseUp() {
+  private previewCut(x:number,y:number){
+    if(this.castToPottery(x,y)) this.updateHighlightRing()
+    else this.highlightRing.visible=false
+  }
+
+  private onMouseUp(commit=true) {
+    if(commit && this.mode==='cut' && this.isDragging && this.highlightRing.visible) this.applyCut()
+    this.strokePointer=null
     this.isDragging = false
-    this.controls.enabled = true
+    this.controls.enabled = this.mode === 'rotate'
     this.highlightRing.visible = false
   }
 
-  private onTouchStart(e: TouchEvent) {
-    if (e.touches.length !== 1) return
-    if (this.mode === 'rotate') {
-      this.controls.enabled = true
-      return
-    }
-    const t = e.touches[0]
-    if (!this.castToPottery(t.clientX, t.clientY)) {
-      this.showFeedback('请触摸陶器表面开始塑形')
-      return
-    }
-    this.controls.enabled = false
-    // 切割是一次次操作
-    if (this.mode === 'cut') {
-      this.saveBackup()
-      this.applyCut()
-      this.updatePotteryMesh()
-      this.showFeedback('切割完成')
-      return
-    }
-    this.isDragging = true
-    this.lastMouseY = t.clientY
-    this.saveBackup()
-  }
-
-  private onTouchMove(e: TouchEvent) {
-    if (!this.isDragging || e.touches.length !== 1 || this.mode === 'rotate') return
-    const deltaY = e.touches[0].clientY - this.lastMouseY
-    this.lastMouseY = e.touches[0].clientY
-    this.modifyPottery(deltaY)
-  }
-
   private onKeyDown(e: KeyboardEvent) {
-    switch (e.key) {
-      case '1': this.setMode('rotate'); this.showFeedback('旋转模式'); break
-      case '2': this.setMode('push'); this.showFeedback('推泥：点击位置 + 向下拖收口'); break
-      case '3': this.setMode('pull'); this.showFeedback('拉泥：点击位置 + 向下拖外扩'); break
-      case '4': this.setMode('lift'); this.showFeedback('提口：把命中区往上抬'); break
-      case '5': this.setMode('press'); this.showFeedback('按压：把命中区往下压'); break
-      case '6': this.setMode('scrape'); this.showFeedback('刮削：削减凸起区域'); break
-      case '7': this.setMode('smooth'); this.showFeedback('抚平：点击位置 + 拖拽平滑'); break
-      case '8': this.setMode('cut'); this.showFeedback('切割：点击位置截断'); break
-      case 'Escape': this.setMode('rotate'); this.showFeedback('旋转视角'); break
-      case 'r': case 'R': this.saveBackup(); this.resetPottery(); break
-      case 'z': case 'Z': if (e.ctrlKey || e.metaKey) this.undoPottery(); break
-      case 'w': case 'W': this.saveBackup(); this.pullUpPottery(); this.updatePotteryMesh(); break
-      case 's': case 'S': this.saveBackup(); this.pressDownPottery(); this.updatePotteryMesh(); break
+    if (document.querySelector('#toolSettings[open]') || e.target instanceof HTMLInputElement || e.isComposing) return
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase()!=='z') return
+    switch (e.key.toLowerCase()) {
+      case ',': document.querySelector<HTMLDialogElement>('#toolSettings')?.showModal(); break
+      case '1': case '2': case '3': case '4': case '5': case '6':
+        this.container.querySelectorAll<HTMLButtonElement>('.mode-btn')[Number(e.key)-1]?.click()
+        break
+      case 'escape': this.setMode('rotate'); break
+      case 'r': this.resetPottery(); break
+      case 'z': if (e.ctrlKey || e.metaKey) { e.preventDefault(); this.onMouseUp(false); this.undoPottery() } break
     }
   }
 
   // ========== UI 事件绑定 ==========
+
+  private bindToolSettings() {
+    const dialog = document.querySelector<HTMLDialogElement>('#toolSettings')!
+    document.querySelector('#sculptSettings')!.addEventListener('click',()=>dialog.showModal())
+    this.container.querySelectorAll<HTMLButtonElement>('.mode-btn').forEach((button,i)=>{
+      const key = String(i+1)
+      button.setAttribute('aria-keyshortcuts',key)
+      const badge = document.createElement('kbd')
+      badge.textContent=key
+      button.appendChild(badge)
+    })
+    const sliders=dialog.querySelectorAll<HTMLInputElement>('input[type=range]')
+    for (const slider of sliders) {
+      const key='yyx_'+slider.id
+      slider.value=atBooth?slider.defaultValue:localStorage.getItem(key) ?? slider.defaultValue
+      if(!atBooth) slider.addEventListener('input',()=>localStorage.setItem(key,slider.value))
+      slider.dispatchEvent(new Event('input',{bubbles:true}))
+    }
+    dialog.querySelector('#resetSettings')!.addEventListener('click',()=>{
+      for(const slider of sliders) {
+        slider.value=slider.defaultValue
+        slider.dispatchEvent(new Event('input',{bubbles:true}))
+      }
+    })
+  }
 
   private setupToolbarEvents() {
     // 多层防护确保导航按钮可点击：
@@ -817,7 +822,7 @@ class PotteryApp {
         e.preventDefault()
         e.stopPropagation()
         e.stopImmediatePropagation()
-        const href = navBtn.getAttribute('data-href')
+        const href = stageUrl(navBtn.getAttribute('data-href') ?? '')
         if (href) {
           console.log('[nav] navigating to:', href)
           // 优先使用 top 确保突破 iframe，否则用 window
@@ -847,9 +852,7 @@ class PotteryApp {
         const tool = toolCard.getAttribute('data-tool')
         console.log('[toolbar] tool clicked:', tool)
         if (tool === 'undo') { this.undoPottery() }
-        else if (tool === 'ruler') { this.showFeedback('尺寸：cm') }
-        else if (tool === 'user') { this.showFeedback('用户中心') }
-        else if (tool === 'shape') { this.setMode('rotate'); this.showFeedback('旋转模式') }
+        else if (tool === 'front') this.frontView()
       }
 
       const shapeCard = target.closest('.shape-card') as HTMLElement | null
@@ -876,20 +879,10 @@ class PotteryApp {
       const modeBtn = target.closest('.mode-btn') as HTMLElement | null
       if (modeBtn) {
         const m = modeBtn.getAttribute('data-mode') as
-          | 'rotate' | 'push' | 'pull' | 'lift' | 'press' | 'scrape' | 'smooth' | 'cut' | null
+          | 'rotate' | 'sculpt' | 'lift' | 'press' | 'smooth' | 'cut' | null
         if (m) {
           this.setMode(m)
-          const labels: Record<string, string> = {
-            rotate: '旋转视角',
-            push: '推泥：点击位置 + 下拖收口',
-            pull: '拉泥：点击位置 + 下拖外扩',
-            lift: '提口：把命中区往上抬',
-            press: '按压：把命中区往下压',
-            scrape: '刮削：削减凸起区域',
-            smooth: '抚平：点击位置 + 拖拽平滑过渡',
-            cut: '切割：点击截断位置',
-          }
-          this.showFeedback(labels[m] ?? m)
+
         }
       }
 
@@ -950,21 +943,6 @@ class PotteryApp {
       }
     })
 
-    // 快捷键面板显隐
-    this.container.addEventListener('mouseenter', (e: Event) => {
-      const target = e.target as HTMLElement
-      if (target.closest('.tool-card')) {
-        const panel = document.getElementById('shortcutsPanel')
-        if (panel) panel.classList.add('visible')
-      }
-    }, true)
-    this.container.addEventListener('mouseleave', (e: Event) => {
-      const target = e.target as HTMLElement
-      if (target.closest('.tool-card')) {
-        const panel = document.getElementById('shortcutsPanel')
-        if (panel) panel.classList.remove('visible')
-      }
-    }, true)
   }
 
   private toggleGlazePanel() {
@@ -994,25 +972,19 @@ class PotteryApp {
           </div>
           <div class="tool-text"><span class="tool-name">撤销</span></div>
         </div>
-        <div class="tool-card" data-tool="ruler">
+        <button class="tool-card" type="button" id="sculptSettings" aria-haspopup="dialog" title="拉坯设置（,）">
           <div class="tool-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h16"/><path d="M4 16h4M10 16h4M16 16h4"/><path d="M6 12h2M12 12h2M18 12h2"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 7h5m5 0h8M3 17h9m5 0h4"/><circle cx="10.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></svg>
           </div>
-          <div class="tool-text"><span class="tool-name">尺寸</span></div>
-        </div>
-        <div class="tool-card" data-tool="user">
-          <div class="tool-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg>
-          </div>
-          <div class="tool-text"><span class="tool-name">用户</span></div>
-        </div>
+          <span class="tool-name">设置</span>
+        </button>
         <div class="tool-divider"></div>
-        <div class="tool-card active" data-tool="shape">
+        <button class="tool-card" data-tool="front" title="回到正视图（F）" aria-keyshortcuts="F">
           <div class="tool-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 6v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9l8-6z"/><path d="M12 8v8"/><path d="M8 12h8"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5"/><circle cx="12" cy="12" r="4"/><path d="M3 12h18"/><path d="M8 12h8"/></svg>
           </div>
-          <div class="tool-text"><span class="tool-name">塑形</span></div>
-        </div>
+          <div class="tool-text"><span class="tool-name">正视</span></div>
+        </button>
         <a class="tool-card nav-btn" data-href="/glaze.html" href="/glaze.html" target="_top">
           <div class="tool-icon">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/><path d="M3 12h18"/><circle cx="12" cy="12" r="4"/></svg>
@@ -1090,19 +1062,9 @@ class PotteryApp {
               <ellipse cx="18" cy="38" rx="10" ry="6"/>
             </svg>
           </div>
-          <span class="shape-text">雕塑</span>
+          <span class="shape-text">葫芦瓶</span>
         </div>
         </div>
-      </div>
-
-      <!-- 右下角操作按钮 -->
-      <div class="bottom-right-actions">
-        <button class="action-btn save-btn" data-action="save">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h16"/><path d="M4 12v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="M8 12V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v7"/><path d="M12 2v3"/></svg>
-        </button>
-        <button class="action-btn fire-btn" data-action="fire">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
-        </button>
       </div>
 
       <!-- 陶艺颜色选择 -->
@@ -1130,65 +1092,49 @@ class PotteryApp {
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12a9 9 0 1 1-3.6-7.2"/><path d="M21 3v6h-6"/></svg>
             <span>旋转</span>
           </button>
-          <button class="mode-btn" data-mode="push" title="推泥：往陶器中心方向收（按 2）">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12h6"/><path d="M14 12h6"/><path d="M7 9l3 3-3 3"/><path d="M17 9l-3 3 3 3"/></svg>
-            <span>推泥</span>
+          <button class="mode-btn" data-mode="sculpt" title="捏塑 · 向内收窄，向外扩张（按 2）">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12h20M7 7l-5 5 5 5M17 7l5 5-5 5"/></svg>
+            <span>捏塑</span>
           </button>
-          <button class="mode-btn" data-mode="pull" title="拉泥：从陶器中心往外扩（按 3）">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h7"/><path d="M14 12h7"/><path d="M6 9l-3 3 3 3"/><path d="M18 9l3 3-3 3"/></svg>
-            <span>拉泥</span>
-          </button>
-          <button class="mode-btn" data-mode="lift" title="提口：把命中区往上抬（按 4）">
+          <button class="mode-btn" data-mode="lift" title="提口：把命中区往上抬（按 3）">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 4v16"/><path d="M6 10l6-6 6 6"/></svg>
             <span>提口</span>
           </button>
-          <button class="mode-btn" data-mode="press" title="按压：把命中区往下压（按 5）">
+          <button class="mode-btn" data-mode="press" title="按压：把命中区往下压（按 4）">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20V4"/><path d="M6 14l6 6 6-6"/></svg>
             <span>按压</span>
           </button>
-          <button class="mode-btn" data-mode="scrape" title="刮削：削减凸起区域（按 6）">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20L20 4"/><path d="M16 4h4v4"/><path d="M8 12l4-4"/></svg>
-            <span>刮削</span>
-          </button>
-          <button class="mode-btn" data-mode="smooth" title="抚平：让点击处趋于平滑（按 7）">
+          <button class="mode-btn" data-mode="smooth" title="抚平：让点击处趋于平滑（按 5）">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 14c3-3 6-3 9 0s6 3 9 0"/><path d="M3 19h18" stroke-dasharray="2 2"/></svg>
             <span>抚平</span>
           </button>
-          <button class="mode-btn" data-mode="cut" title="切割：点击截断（按 8）">
+          <button class="mode-btn" data-mode="cut" title="拖动金线，松手切去上段（按 6）">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12"/><path d="M18 6L6 18"/><path d="M4 4l4 0"/><path d="M16 4l4 0"/></svg>
             <span>切割</span>
           </button>
         </div>
-        <div class="tool-divider-h"></div>
+        <div id="feedbackTip" role="status" hidden></div>
+      </div>
+      <dialog id="toolSettings" aria-labelledby="settingsTitle">
+        <form method="dialog">
+          <header class="flex items-center justify-between"><h2 id="settingsTitle">拉坯设置</h2><button aria-label="关闭设置">×</button></header>
+          <p>范围决定一次能捏动多宽，力度决定拖动时泥坯变形多少。</p>
         <div class="tool-params">
           <div class="param-row">
             <span class="param-label">范围</span>
-            <input type="range" min="1" max="6" step="1" value="3" class="param-slider" id="rangeSlider" />
+            <input type="range" min="1" max="6" step="1" value="3" class="param-slider" id="rangeSlider" aria-label="范围" />
             <span class="param-value" id="rangeValue">3</span>
           </div>
           <div class="param-row">
             <span class="param-label">力度</span>
-            <input type="range" min="5" max="80" step="5" value="20" class="param-slider" id="strengthSlider" />
+            <input type="range" min="5" max="80" step="5" value="20" class="param-slider" id="strengthSlider" aria-label="力度" />
             <span class="param-value" id="strengthValue">0.020</span>
           </div>
         </div>
-      </div>
-
-      <!-- 快捷键提示 -->
-      <div class="shortcuts-panel" id="shortcutsPanel">
-        <div class="shortcut-title">快捷键</div>
-        <div class="shortcut-item"><span class="key">1</span> 旋转视角</div>
-        <div class="shortcut-item"><span class="key">2</span> 推泥（向内收）</div>
-        <div class="shortcut-item"><span class="key">3</span> 拉泥（向外扩）</div>
-        <div class="shortcut-item"><span class="key">4</span> 提口（往上抬）</div>
-        <div class="shortcut-item"><span class="key">5</span> 按压（往下压）</div>
-        <div class="shortcut-item"><span class="key">6</span> 刮削（削减凸起）</div>
-        <div class="shortcut-item"><span class="key">7</span> 抚平（平滑过渡）</div>
-        <div class="shortcut-item"><span class="key">8</span> 切割（截断）</div>
-        <div class="shortcut-item"><span class="key">R</span> 重置泥胚</div>
-        <div class="shortcut-item"><span class="key">Ctrl+Z</span> 撤销</div>
-      </div>
-
+          <div class="keyboard-help">1–6 切换工具  右键旋转  F 正视  R 重置坯体  Ctrl + Z 撤销</div>
+          <footer class="flex items-center justify-between"><button id="resetSettings" type="button">恢复默认</button><button class="done">完成</button></footer>
+        </form>
+      </dialog>
       <!-- 上釉面板 -->
       <div class="glaze-panel" id="glazePanel">
         <div class="glaze-header">
@@ -1218,61 +1164,45 @@ class PotteryApp {
         </div>
       </div>
 
-      <!-- 底部提示 -->
-      <div class="bottom-bar">
-        <div class="bottom-tip" id="feedbackTip">
-          旋转视角 <span class="key-hint">ESC</span> 返回
-        </div>
-      </div>
+
     `
 
     this.container.appendChild(canvasRef)
+    this.container.querySelectorAll<HTMLElement>('.shape-card').forEach(card=>card.classList.toggle('active',card.dataset.shape===this.currentShape))
     const loading = document.querySelector('.loading-overlay')
     if (loading) loading.classList.add('hidden')
   }
 
-  private updateToolbarUI() {
-    const toolCards = document.querySelectorAll('.tool-card')
-    toolCards.forEach(card => {
-      const tool = card.getAttribute('data-tool')
-      if (tool === 'shape' || tool === 'push' || tool === 'pull') {
-        card.classList.remove('active')
-      }
-      if (tool === this.mode || (this.mode === 'rotate' && tool === 'shape')) {
-        card.classList.add('active')
-      }
-    })
-  }
-
   private showFeedback(message: string) {
-    const tip = document.querySelector('#feedbackTip')
+    const tip = document.querySelector<HTMLElement>('#feedbackTip')
     if (tip) {
-      tip.textContent = message
-      setTimeout(() => {
-        tip.innerHTML = `旋转视角 <span class="key-hint">ESC</span> 返回`
-      }, 1500)
+      clearTimeout(this.tipTimer)
+      tip.textContent=message
+      tip.hidden=false
+      this.tipTimer=window.setTimeout(()=>{
+        tip.hidden=this.mode!=='cut'
+        if(!tip.hidden) tip.textContent='上下拖动金线，松手切去上段 · Esc 取消'
+      },2100)
     }
   }
 
   private onWindowResize() {
-    this.camera.aspect = window.innerWidth / window.innerHeight
-    this.camera.updateProjectionMatrix()
+    this.frameWheel()
     this.renderer.setSize(window.innerWidth, window.innerHeight)
   }
 
   private animate() {
     requestAnimationFrame(() => this.animate())
 
-    if (this.mode === 'rotate' && !this.isDragging) {
-      this.pottery.rotation.y += 0.008
-    }
+
 
     this.controls.update()
+    if (this.guideInfo) this.showAdjustPoint()
     this.renderer.render(this.scene, this.camera)
   }
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  initAuth()
+
   new PotteryApp()
 })

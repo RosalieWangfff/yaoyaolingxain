@@ -1,14 +1,33 @@
 // ABOUTME: 窑变算法所有静态数据
 // ABOUTME: 输入类型 / 结果类型 / 釉色矩阵 / 稀有度概率表 / 文化彩蛋
 
+// Artistic presets for the game, not real kiln schedules.
+export const kilns = {
+  gas:{label:'气窑',flow:1,hint:'火痕沿肩腹渐变，可调气氛。'},
+  electric:{label:'电窑',flow:.44,hint:'釉色匀净，本窑仅用氧化烧。'},
+  wood:{label:'柴窑',flow:1.35,hint:'迎火面柔亮，釉色温润。'}
+}
+export type KilnKind = keyof typeof kilns
+
+export const holds = {
+  short: {flow:.52,label:'短保温',seconds:.4,baseOpacity:.95,roughness:1.32,hint:'底色更鲜明，釉光柔和。'},
+  standard: {flow:1,label:'常规保温',seconds:.8,baseOpacity:.85,roughness:1,hint:'保留底色，透出少量窑变。'},
+  long: {flow:1.55,label:'长保温',seconds:1.6,baseOpacity:.70,roughness:.72,hint:'窑变透得更多，釉光更亮。'},
+}
+export type Hold = keyof typeof holds
+
 export interface KilnInput {
-  clay: 'kaolin' | 'porcelain' | 'feldspar'
-  tempCurve: 'slow' | 'fast'
+  kiln?: KilnKind
+  hold?: Hold
+  glaze: string
+  cooling: 'slow' | 'natural'
   atmosphere: 'oxidation' | 'reduction'
 }
 
 export interface KilnResult {
-  rarity: 'N' | 'R' | 'SR' | 'SSR' | 'UR'
+  kiln?: KilnKind
+  hold?: Hold
+  rarity: 'B' | 'A' | 'S' | 'SR' | 'SSR'
   glazeName: string
   glazeSubtitle: string
   glazeColor: number
@@ -16,53 +35,59 @@ export interface KilnResult {
   cultureOrigin: string
 }
 
-// 釉色数据库：胎土+气氛 → 基础釉色
-export const glazeMatrix: Record<string, Record<string, { name: string; color: number }[]>> = {
-  kaolin: {
-    oxidation: [
-      { name: '白瓷', color: 0xF5F0E8 },
-      { name: '青白釉', color: 0xC8D8C0 },
-      { name: '影青釉', color: 0xB8CEC0 },
-    ],
-    reduction: [
-      { name: '天青釉', color: 0x7BA7BC },
-      { name: '粉青釉', color: 0x9CC4B0 },
-      { name: '梅子青', color: 0x5B8C6F },
-    ],
-  },
-  porcelain: {
-    oxidation: [
-      { name: '甜白釉', color: 0xFAF5EE },
-      { name: '黄釉', color: 0xD4A848 },
-      { name: '绿釉', color: 0x6B8E5A },
-    ],
-    reduction: [
-      { name: '青花釉', color: 0x2B5A8C },
-      { name: '霁蓝釉', color: 0x1A3A6C },
-      { name: '郎窑红', color: 0xA0281E },
-    ],
-  },
-  feldspar: {
-    oxidation: [
-      { name: '钧窑天蓝', color: 0x4A7FA5 },
-      { name: '炉钧釉', color: 0x5C8A6A },
-      { name: '茶叶末釉', color: 0x6B7250 },
-    ],
-    reduction: [
-      { name: '曜变天目', color: 0x1A1A2E },
-      { name: '钧窑玫瑰紫', color: 0x8B3A62 },
-      { name: '铜红釉', color: 0xB83030 },
-    ],
-  },
+// 游戏中的釉系与呈色示意。每组依次为自然冷却、缓冷。
+export interface GlazeRecipe {
+  name:string
+  peak:number
+  oxidation:[string,string]
+  reduction:[string,string]
+  hint:string
+}
+export const recipes:GlazeRecipe[]=[
+  {name:'白瓷透明釉',peak:1280,oxidation:['白瓷','白瓷'],reduction:['青白釉','青白釉'],hint:'浅色胎与透明釉相映，微量铁在还原气氛下可泛青。'},
+  {name:'乳白釉',peak:1280,oxidation:['甜白釉','甜白釉'],reduction:['甜白釉','甜白釉'],hint:'低铁白胎与柔润的白釉相配，追求细腻的暖白光泽。'},
+  {name:'淡青釉',peak:1280,oxidation:['白瓷','白瓷'],reduction:['影青釉','影青釉'],hint:'青白釉亦称影青。这里以积釉深浅区分两种画面效果。'},
+  {name:'铁青釉',peak:1280,oxidation:['黄釉','黄釉'],reduction:['天青釉','粉青釉'],hint:'铁在氧化气氛里偏黄褐，还原时更容易显青。'},
+  {name:'浓青釉',peak:1280,oxidation:['黄釉','黄釉'],reduction:['梅子青','梅子青'],hint:'还原烧取深青色。釉层越厚，转折处越显浓郁。'},
+  {name:'铜釉',peak:1260,oxidation:['绿釉','绿釉'],reduction:['铜红釉','铜红釉'],hint:'铜在氧化气氛下常显绿色，适当还原可发红。'},
+  {name:'流动铜釉',peak:1280,oxidation:['绿釉','绿釉'],reduction:['郎窑红','郎窑红'],hint:'流动性较强的铜红釉，口沿薄而浅，近足处容易积釉。'},
+  {name:'钴蓝釉',peak:1280,oxidation:['霁蓝釉','霁蓝釉'],reduction:['霁蓝釉','霁蓝釉'],hint:'钴的蓝色相对稳定，改变气氛也能保留深蓝。'},
+  {name:'钴料罩透明釉',peak:1280,oxidation:['青花釉','青花釉'],reduction:['青花釉','青花釉'],hint:'借用青花的蓝白效果。真正的青花需要先用钴料绘饰。'},
+  {name:'钧系乳浊釉',peak:1250,oxidation:['钧窑天蓝','钧窑天蓝'],reduction:['钧窑玫瑰紫','钧窑玫瑰紫'],hint:'蓝色乳光中可见斑驳色带。这里用紫斑表现含铜钧釉的还原呈色。'},
+  {name:'仿炉钧花釉',peak:1220,oxidation:['炉钧釉','炉钧釉'],reduction:['炉钧釉','炉钧釉'],hint:'高温花釉模拟炉钧色带，传统炉钧另有低温二次烧制工艺。'},
+  {name:'高铁黑釉',peak:1260,oxidation:['酱黑釉','茶叶末釉'],reduction:['酱黑釉','酱黑釉'],hint:'缓冷给晶体留出生长时间。还原烧偶有曜变风格的彩斑，仅作艺术模拟。'}
+]
+
+export const glazeColors:Record<string,number>={
+  白瓷:0xF5F0E8,青白釉:0xC8D8C0,影青釉:0xB8CEC0,天青釉:0x7BA7BC,粉青釉:0x9CC4B0,梅子青:0x5B8C6F,
+  甜白釉:0xFAF5EE,黄釉:0xD4A848,绿釉:0x6B8E5A,青花釉:0x2B5A8C,霁蓝釉:0x1A3A6C,郎窑红:0xA0281E,
+  钧窑天蓝:0x4A7FA5,炉钧釉:0x5C8A6A,茶叶末釉:0x6B7250,曜变天目:0x1A1A2E,钧窑玫瑰紫:0x8B3A62,铜红釉:0xB83030,酱黑釉:0x35231c,
+  月白釉:0xb1c9db,象牙白釉:0xf1d9b3,豆青釉:0xa6c57b,蜜蜡黄釉:0xe1a236,孔雀绿釉:0x138980,桃花釉:0xd87881,
+  霁青釉:0x203d93,葡萄紫釉:0x644183,兔毫釉:0x382620,油滴釉:0x211b20,海棠红釉:0xbe405b,
+}
+// Variations stay within the selected family. Grade never enters commission scoring.
+const variations:Record<string,string>={
+  白瓷:'象牙白釉',甜白釉:'象牙白釉',青白釉:'月白釉',影青釉:'月白釉',
+  天青釉:'月白釉',粉青釉:'豆青釉',梅子青:'豆青釉',黄釉:'蜜蜡黄釉',
+  绿釉:'孔雀绿釉',铜红釉:'桃花釉',郎窑红:'海棠红釉',霁蓝釉:'霁青釉',青花釉:'霁青釉',
+  钧窑天蓝:'月白釉',钧窑玫瑰紫:'葡萄紫釉',炉钧釉:'孔雀绿釉',酱黑釉:'兔毫釉',茶叶末釉:'油滴釉'
+}
+export function outcome(input:KilnInput){
+  const recipe=recipes.find(r=>r.name===input.glaze) ?? recipes[0]
+  const atmosphere=input.kiln==='electric'?'oxidation':input.atmosphere
+  const name=recipe[atmosphere][input.cooling==='slow'?1:0]
+  const rare=name==='酱黑釉' && atmosphere==='reduction'
+  const label=[kilns[input.kiln ?? 'gas'].label,recipe.name,atmosphere==='oxidation'?'氧化烧':'还原烧',input.cooling==='slow'?'缓冷':'自然冷却',holds[input.hold ?? 'standard'].label].join(' · ')
+  return {name,rare,recipe,label,variant:variations[name]}
 }
 
-// 稀有度概率表（累积概率）
+// 收藏评级累积概率
 export const rarityTable = [
-  { rarity: 'N' as const,   cumProb: 0.85 },
-  { rarity: 'R' as const,   cumProb: 0.955 },
-  { rarity: 'SR' as const,  cumProb: 0.99 },
-  { rarity: 'SSR' as const, cumProb: 0.998 },
-  { rarity: 'UR' as const,  cumProb: 1.0 },
+  { rarity: 'B' as const,cumProb:.42 },
+  { rarity: 'A' as const,cumProb:.74 },
+  { rarity: 'S' as const,cumProb:.91 },
+  { rarity: 'SR' as const,cumProb:.98 },
+  { rarity: 'SSR' as const,cumProb:1 },
 ]
 
 // 文化彩蛋文案（按稀有度分级；目标：每级扩到 10+ 条，总数 ≥ 50）
@@ -90,5 +115,5 @@ export const cultureEggs: Record<string, Array<{ text: string; origin: string }>
 }
 
 export const rarityLabels: Record<string, string> = {
-  N: '常见', R: '稀有', SR: '超稀有', SSR: '传世', UR: '唯一',
+  B:'素品', A:'佳品', S:'珍品', N: '常见', R: '稀有', SR: '超稀有', SSR: '传世', UR: '唯一',
 }

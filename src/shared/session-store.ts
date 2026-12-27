@@ -1,5 +1,8 @@
+import { atBooth,currentRound } from './booth'
 // ABOUTME: 跨页面 session 存储 + 窑藏 archive 持久化
 // ABOUTME: pottery → glaze → kiln 三个页面共用，开窑后写入 archive
+
+import { orders, ledger } from '../orders'
 
 export const SESSION_VERSION = 1
 
@@ -39,7 +42,9 @@ export interface ArchiveEntry {
 }
 
 export interface ArchiveResult {
-  rarity: string          // 'N' | 'R' | 'SR' | 'SSR' | 'UR'
+  kiln?: import('../data/kiln-data').KilnKind
+  hold?: import('../data/kiln-data').Hold
+  rarity: string          // B, A, S, SR, SSR and legacy collection grades
   glazeName: string
   glazeSubtitle: string
   glazeColor: number      // hex 数值
@@ -47,12 +52,16 @@ export interface ArchiveResult {
   cultureOrigin: string
 }
 
-const SESSION_KEY = 'yyx_current_session'
+const orderId = new URLSearchParams(location.search).get('order')
+const drafts=atBooth?sessionStorage:localStorage
+const SESSION_KEY = atBooth?'yyx_booth_piece':orderId && orders.some(o=>o.pattern.id===orderId) && ledger().unlocked.includes(orderId)
+  ? 'yyx_order_'+orderId : 'yyx_current_session'
 const ARCHIVE_KEY = 'yyx_archive'
 const ARCHIVE_MAX = 50
 
 /** 部分更新 session（合并字段） */
 export function saveSession(patch: Partial<PotterySession>): void {
+  if(atBooth && !currentRound()) return
   const existing = loadSession()
   const merged: PotterySession = {
     version: SESSION_VERSION,
@@ -60,10 +69,12 @@ export function saveSession(patch: Partial<PotterySession>): void {
     shape: existing?.shape ?? 'bottle',
     color: existing?.color ?? 'clay1',
     bands: existing?.bands,
+    heightOffsets: existing?.heightOffsets,
+    glazeBaseId: existing?.glazeBaseId,
     ...patch,
   }
   try {
-    localStorage.setItem(SESSION_KEY, JSON.stringify(merged))
+    drafts.setItem(SESSION_KEY, JSON.stringify(merged))
   } catch (e) {
     console.warn('[session] save failed:', e)
   }
@@ -71,12 +82,13 @@ export function saveSession(patch: Partial<PotterySession>): void {
 
 export function loadSession(): PotterySession | null {
   try {
-    const raw = localStorage.getItem(SESSION_KEY)
+    if(atBooth && !currentRound()) return null
+    const raw = drafts.getItem(SESSION_KEY)
     if (!raw) return null
     const parsed = JSON.parse(raw) as PotterySession
     if (parsed.version !== SESSION_VERSION) {
       // 版本不匹配：清掉旧数据，避免错误使用
-      localStorage.removeItem(SESSION_KEY)
+      drafts.removeItem(SESSION_KEY)
       return null
     }
     return parsed
@@ -87,7 +99,7 @@ export function loadSession(): PotterySession | null {
 
 export function clearSession(): void {
   try {
-    localStorage.removeItem(SESSION_KEY)
+    drafts.removeItem(SESSION_KEY)
   } catch {
     // ignore
   }

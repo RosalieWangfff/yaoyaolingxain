@@ -1,0 +1,50 @@
+.commission {position:fixed;z-index:1500;top:20px;left:50%;transform:translateX(-50%);font:15px/1.65 "Noto Serif SC",SimSun,serif;color:#432c1b;background:#f7ecd5;border:3px double #bd9660;text-align:center;padding:7px 16px;max-height:85dvh;overflow:auto;box-shadow:0 8px 32px #180e0950}
+body:has(.commission) :is(.title-container,.page-title) {visibility:hidden}
+@media(min-width:1051px){.commission:not(.receipt)[open]{left:24%;top:78px}
+body[data-stage=glaze] .commission[open]{left:auto;right:14px;transform:none}}
+.commission summary {cursor:pointer;white-space:nowrap}
+.commission[open] {width:min(310px,90vw)}
+.commission svg {width:100%;height:156px}
+.commission .target {display:flex;align-items:center;justify-content:center;gap:10px;margin:8px 0}
+.commission img {height:54px;width:64px;object-fit:contain;mix-blend-mode:multiply}
+.commission p {margin:10px 0;color:#94351e}
+.commission small {display:block;text-align:left;margin:10px 0}
+.commission a {text-decoration:underline;color:#245348}
+.commission.receipt {inset:0;transform:none;margin:auto;padding:22px}
+.commission.receipt::backdrop {background:#160e0780}
+.commission h2 {font-size:22px}
+.commission button {display:block;background:#893c26;color:#fff3db;padding:10px;width:100%;margin:12px auto;cursor:pointer}
+.commission button.inspect {background:#375045}
+@media(max-width:1050px){.commission:not(.receipt) {top:74px;left:50%;font-size:12px;padding:4px 10px;max-height:72dvh}}
+.shape-guide {position:fixed;bottom:10%;left:50%;transform:translateX(-50%);padding:6px 16px;white-space:nowrap;pointer-events:none;font:15px/1.6 "Noto Serif SC",SimSun,serif;color:#fff4d9;background:#2d2119eb;border:1px solid #d2ae75a6;z-index:350}
+.shape-guide:empty {display:none}
+.adjust-point {position:fixed;z-index:90;color:#ffeed2;font:12px/1.8 "Noto Serif SC",serif;pointer-events:none;transform:translate(-5px,-50%);text-shadow:0 1px 3px #240b03;white-space:nowrap}
+.adjust-point::before {content:'';display:inline-block;vertical-align:middle;width:11px;height:11px;margin-right:10px;border-radius:50%;background:#ffdc82;box-shadow:0 0 0 4px #ffe09e55,0 1px 6px #552e18}
+body[data-stage=shape] #toolPanel {top:clamp(68px,10vh,92px);min-width:0;padding:7px 12px;gap:5px}
+#toolPanel .mode-btn {min-width:52px;padding:5px 9px;gap:3px}
+#toolPanel .mode-btn svg {width:20px;height:20px}
+#toolPanel .tool-params {flex-direction:row;gap:16px}
+#toolPanel .param-row {flex:1;gap:6px}
+#toolPanel .param-slider {min-width:0;width:85px}
+@media(max-height:650px) {
+  body[data-stage=shape] #toolPanel {top:65px;transform:translateX(-50%) scale(.79);transform-origin:top}
+  #toolPanel .mode-btn {flex-direction:row}
+}
+
+.shape-advance{position:fixed;z-index:352;bottom:3%;left:50%;transform:translateX(-50%);padding:9px 24px;color:#fff0cc;background:#84361f;border:1px solid #e5b66f;font:16px/1.4 "Noto Serif SC",SimSun,serif;box-shadow:0 5px 18px #210e085c}
+.shape-advance[hidden]{display:none}
+.on-order .nav-btn[data-href="/kiln.html"],.on-order #applyBtn,.booth-round :is(.nav-btn[data-href="/archive.html"],.atelier-stages li:last-child,.atelier-stages-title,#rightToolbar,.color-selector,#glazeBook,#toArchiveBtn,.category-tabs,.band-selector-card,#cancelBtn){display:none!important}
+.booth-round #resetRound {color:#ffdf9c;background:transparent;border:0;border-left:1px solid #c6995655;padding:6px 12px;font:14px "Noto Serif SC",serif;cursor:pointer;pointer-events:auto}
+.booth-round #resetRound:hover{background:#773b28}
+.booth-round .commission .sign-score{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px 0;font-weight:bold;color:#873a1e}
+.booth-round .commission .sign-score select{background:#fffbef;border:1px solid #b8996b;font-size:14px;font-family:inherit;color:#412c1b;padding:8px 10px;width:55%}
+.booth-round .commission .sign-score button{width:auto;margin:0;flex:1;background:#893c26}
+.booth-round .commission button.next-round{margin:7px 0 0;background:#3d5146;color:#fff1d8}
+.booth-round .receipt .turntable canvas{height:clamp(95px,16vh,180px)}
+.booth-round #glazeBook,.booth-round #toArchiveBtn{display:none}
+.on-order .base-card.recommended{border-color:#edbe77}
+.booth-round .left-panel{width:300px}
+.booth-round .commission.receipt p{margin:4px auto}
+.on-order #orderChecklist small{display:block;color:#edc384;margin:6px 0 0}
+.on-order #orderChecklist button{cursor:pointer}
+.on-order .btn.ready-kiln{box-shadow:0 0 0 2px #ebc88e}

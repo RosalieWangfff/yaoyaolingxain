@@ -1,0 +1,48 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {font-family:"Noto Serif SC","STSong",SimSun,serif;color:#ffefd3;background:#21160f}
+main {background:linear-gradient(90deg,#100a07ed 2%,#130f0a91 29%,transparent 64%),url(/atelier.png) center/cover}
+.menu {margin:5vh 8vw;text-shadow:0 2px 9px #1a1008}
+h1 {font:700 clamp(44px,5.8vw,100px)/1.5 KaiTi,STKaiti,serif;letter-spacing:.07em;margin:0 0 28px}
+nav {max-width:284px}
+nav a {justify-content:center;display:flex;align-items:center;gap:16px;padding:12px 22px;background:#211810c9;border:1px solid #f6cf8f7d;font-size:21px;letter-spacing:.13em;transition:.25s}
+nav a:first-child,.action {background:#893c26;color:#ffefd3}
+nav a:hover {transform:translateX(7px);background:#a64929}
+.menu>div a:hover {color:#ffd184}
+dialog {margin:auto;width:min(1020px,95vw);height:min(790px,94dvh);max-width:none;max-height:none;padding:clamp(12px,2.5vw,36px);background:#f6efdf;color:#432f20;border:5px double #b39161}
+dialog[open]{display:flex;flex-direction:column}
+dialog::backdrop {background:#170e09a3;backdrop-filter:blur(7px)}
+header {border-bottom:1px solid #c4ab86;padding-bottom:12px}
+h2,h3 {font-size:26px;letter-spacing:.12em;font-weight:bold}
+#stats,label,dialog small {font-size:13px;color:#76593d}
+input,select {background:#fff8ec;padding:6px 10px;border:1px solid #dbc9ae;max-width:52%}
+.spread {display:grid;grid-template-columns:42% 1fr;gap:4%;min-height:0;flex:1}
+#rack,article {overflow:auto;scrollbar-color:#bc9d73 transparent;scrollbar-width:thin}
+#rack button {width:100%;display:flex;align-items:center;text-align:left;border-bottom:1px solid #ddccb2;padding:12px;gap:14px}
+#rack img,.note img {width:84px;height:42px;object-fit:contain;flex-shrink:0}
+#rack small {display:block;margin-left:auto}
+#rack button:hover {background:#efdfc4}
+#rack button[aria-pressed=true] {background:#324f48;color:#fff3da}
+#rack button[aria-pressed=true] small {color:#e9d7b6}
+#rack button[aria-pressed=true] img {background:#f7efdf;mix-blend-mode:normal}
+article {padding:18px 5%;background:radial-gradient(ellipse at top,#fffdf4,#eee1c8);border:1px solid #d4bc94;text-align:center}
+article svg,.plate {height:clamp(125px,24vh,234px);width:100%;object-fit:contain;margin:8px auto}
+.plate {max-width:100%;width:auto;aspect-ratio:2}
+article p {line-height:1.8;text-align:left;margin:10px 0}
+article b {color:#8e3721}
+.note {text-align:left;border-block:1px solid #d4bc94;display:flex;gap:14px;align-items:center;font-size:14px;line-height:1.7;margin:14px 0;padding:10px 0}
+.action {padding:10px 20px}
+.action:hover {background:#a94a29}
+.action:disabled {background:#796956}
+@media(max-width:700px){
+  main {align-items:flex-end;background-position:69% center;background-image:linear-gradient(0deg,#130906f2,transparent 90%),url(/atelier.png)}
+  .menu {margin:0 6vw 7vh;width:88vw}
+  .spread {display:block}
+  #rack {height:24dvh;margin-bottom:14px}
+  article {overflow:visible}
+  header {gap:6px}
+  h2 {font-size:20px}
+  #stats {order:3;width:100%}
+}

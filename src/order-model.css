@@ -1,0 +1,14 @@
+.turntable {position:relative;width:100%;isolation:isolate}
+.turntable canvas {display:block;width:100%;height:clamp(155px,26vh,270px);cursor:grab;touch-action:none;filter:drop-shadow(2px 7px 5px #60412030)}
+.turntable canvas:active {cursor:grabbing}
+.turntable.ready svg,.turntable:not(.ready) .model-tools {display:none}
+.turntable .model-tools {position:absolute;z-index:1;bottom:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;font:12px/1.5 "Noto Serif SC",serif;color:#79613e;pointer-events:none}
+.turntable .model-tools button {pointer-events:auto;width:auto;padding:2px 6px;border:1px solid #ac865b80;color:#624223;background:#fff7e2a8;margin:0;cursor:pointer}
+.commission .turntable canvas {height:180px}
+.commission .turntable {padding-bottom:20px}
+.layer-specs {display:grid;gap:3px;font-size:14px;color:#893c26}
+.layer-specs span {display:block}
+#orderChecklist {order:-1;color:#f8dba3;background:#1b120cdb;border:1px solid #dfc69055;padding:12px;font-size:13px;flex-shrink:0}
+#orderChecklist button {display:flex;align-items:center;gap:12px;color:#fdf1da;text-align:left;width:100%;padding:5px 8px;margin-top:5px;border:1px solid transparent;line-height:1.6}
+#orderChecklist .current {background:#bd89402e;border-color:#cc955ba1}
+#orderChecklist img {background:#efe3cd;width:38px;height:38px;object-fit:contain}

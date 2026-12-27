@@ -58,7 +58,7 @@ body {
 .flat-background {
   position: absolute;
   inset: 0;
-  background-image: url('https://code.coze.cn/api/sandbox/coze_coding/file/proxy?expire_time=-1&file_path=assets%2Fimage.png&nonce=4658e301-e032-48e8-b373-e1701c1b07f3&project_id=7631566792334393407&sign=0dd060e4bb5effca6a6fdc008dfed622447347a73ea095639dee80b14e586167');
+  background-image: url('/workbench.png');
   background-size: cover;
   background-position: center;
   z-index: 1;
