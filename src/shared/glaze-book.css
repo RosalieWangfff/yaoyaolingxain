@@ -13,3 +13,15 @@ dialog.glaze-book {margin:auto;padding:clamp(18px,4vw,38px);width:min(92vw,640px
 .glaze-book div button:hover{background:#80412213}
 .glaze-book div button[aria-pressed=true]{background:#843d2c;color:#fff2da}
 @media(max-width:490px){.glaze-book div{grid-template-columns:repeat(2,1fr)}}
+
+dialog.glaze-book[open]{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto minmax(0,1fr);overflow:hidden}
+.glaze-book form{grid-area:1/2}
+.glaze-book h2{grid-area:1/1;align-self:center}
+.glaze-book article,.glaze-book div{grid-column:1/-1}
+.glaze-book article{min-height:0;max-height:36dvh;overflow:auto}
+.glaze-book div{overflow-y:auto;overscroll-behavior:contain;align-content:start}
+@media(max-width:490px){
+  .glaze-book h2{font-size:18px}
+  .glaze-book article{margin:6px 0;padding:6px 0;font-size:13px;line-height:1.5}
+  .glaze-book div button{font-size:13px;min-height:40px;padding:4px}
+}

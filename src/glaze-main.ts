@@ -63,10 +63,10 @@ class GlazeApp {
       if(!state)return
       this.selectedBand=band
       this.currentBaseId=state.baseId
-      if(choice?.kind==='pattern'){
+      if(choice){
         const pattern=PATTERNS.find(p=>p.id===choice.id)
         if(pattern)this.applyPatternToBand(band,pattern)
-      } else if(choice) this.applyBase(choice.id)
+      } else this.switchLayer('base')
       this.updateBandSelector()
       this.updatePatternInfo()
       this.updatePalette(!choice)
@@ -544,7 +544,6 @@ class GlazeApp {
 
     grid.querySelectorAll('.base-card').forEach(card => {
       card.addEventListener('click', () => {
-        if(this.portrait.matches)return
         const id = card.getAttribute('data-base-id')
         if(id){
           this.applyBase(id)
@@ -707,6 +706,10 @@ class GlazeApp {
     const size = atBooth || window.innerHeight<720 ? 6 : 8
     const band=bandConfigs.find(b=>b.id===this.selectedBand)
     document.querySelector('#clearBand')!.textContent='清'+(band?.name ?? '本层')+'纹样'
+    const hint=document.querySelector<HTMLElement>('#dropHint')!
+    if(layer==='base') hint.dataset.baseHint=(band?.name ?? '本层')+' · 点选底色'
+    else delete hint.dataset.baseHint
+    hint.textContent=hint.dataset.baseHint ?? '拖纹样 · 点器身配色'
     const motif = this.bandStates.get(this.selectedBand)?.pattern?.id
     for (const kind of ['base','pattern'] as const) {
       const entries = Array.from(document.querySelectorAll<HTMLElement>(

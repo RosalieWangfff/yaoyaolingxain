@@ -1,3 +1,4 @@
+import { studioPairs } from './studio-pairs'
 /** 底图釉色 —— 陶瓷本体全局底色 */
 
 export interface GlazeBase {
@@ -33,6 +34,7 @@ export const GLAZE_BASES: GlazeBase[] = [
   { id: 'lujun', name: '炉钧釉', color: 0x5c8a6a },
   { id: 'yingqing', name: '影青釉', color: 0xb8cec0 },
   { id: 'sujian',  name: '素建盏', color: 0x4a3830, desc: '建阳兔毫底色' },
+  ...studioPairs,
 ]
 
 export const DEFAULT_BASE_ID = 'raw'

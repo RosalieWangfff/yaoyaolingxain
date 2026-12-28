@@ -1,7 +1,7 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-body{margin:0;color:#f5e3c6;background:linear-gradient(110deg,#1c0e098c,#10090770),url(/atelier.png) center/cover fixed,#29180e;font:17px/1.65 "Noto Serif SC",SimSun,serif}
+body{margin:0;color:#f5e3c6;background:linear-gradient(110deg,#1c0e098c,#10090770),url(/atelier.webp) center/cover fixed,#29180e;font:17px/1.65 "Noto Serif SC",SimSun,serif}
 header{padding:22px 5vw;text-shadow:0 2px 5px #1c0d07;font-size:21px;letter-spacing:.12em}
 #pop{font-size:14px;letter-spacing:.06em}
 main{display:grid;grid-template-columns: .95fr 1.1fr;gap:clamp(22px,4vw,66px);width:min(92vw,1140px);margin:0 auto 4vh;align-items:center;min-height:calc(94vh - 90px)}

@@ -2,7 +2,6 @@ import * as THREE from 'three'
 import { bandConfigs } from './data/band-configs'
 
 export interface GlazeChoice {
-  kind: 'pattern' | 'base'
   id: string
 }
 
@@ -55,20 +54,19 @@ export function bindGlazeTouch(
   let gesture:Gesture|null=null
   let armed:HTMLElement|null=null
   let timer=0
-  const initial='拖到器身上釉'
+  const initial=()=>hint.dataset.baseHint ?? '拖纹样 · 点器身配色'
   function reset(){
     gesture=null
     armed?.classList.remove('armed')
     armed=null
     guides.visible=false
     ghost.hidden=true
-    hint.textContent=initial
+    hint.textContent=initial()
     clearTimeout(timer)
   }
   function finish(band:string,item:HTMLElement|null){
     reset()
-    if(item?.dataset.id) apply(band,{kind:'pattern',id:item.dataset.id})
-    else if(item?.dataset.baseId) apply(band,{kind:'base',id:item.dataset.baseId})
+    if(item?.dataset.id) apply(band,{id:item.dataset.id})
     else apply(band,null)
     highlight(band)
     hint.textContent=bandConfigs.find(b=>b.id===band)?.name+(item?' · 已上釉':' · 已选中')
@@ -79,7 +77,7 @@ export function bindGlazeTouch(
   }
   tray.addEventListener('pointerdown',e=>{
     if(!portrait.matches || !e.isPrimary || e.button!==0 || !(e.target instanceof Element))return
-    const item=e.target.closest<HTMLElement>('.pattern-item,.base-card')
+    const item=e.target.closest<HTMLElement>('.pattern-item')
     reset()
     if(!item)return
     tray.setPointerCapture(e.pointerId)

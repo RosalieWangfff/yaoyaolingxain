@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 body {font-family:"Noto Serif SC","STSong",SimSun,serif;color:#ffefd3;background:#21160f}
-main {background:linear-gradient(90deg,#100a07ed 2%,#130f0a91 29%,transparent 64%),url(/atelier.png) center/cover}
+main {background:linear-gradient(90deg,#100a07ed 2%,#130f0a91 29%,transparent 64%),url(/atelier.webp) center/cover}
 .menu {margin:5vh 8vw;text-shadow:0 2px 9px #1a1008}
 h1 {font:700 clamp(44px,5.8vw,100px)/1.5 KaiTi,STKaiti,serif;letter-spacing:.07em;margin:0 0 28px}
 nav {max-width:284px}
@@ -37,7 +37,7 @@ article b {color:#8e3721}
 .action:hover {background:#a94a29}
 .action:disabled {background:#796956}
 @media(max-width:700px){
-  main {align-items:flex-end;background-position:69% center;background-image:linear-gradient(0deg,#160d08ed,#1a0e06ad 30%,transparent 67%),url(/atelier.png)}
+  main {align-items:flex-end;background-position:69% center;background-image:linear-gradient(0deg,#160d08ed,#1a0e06ad 30%,transparent 67%),url(/atelier.webp)}
   .menu {margin:0 6vw 7vh;width:88vw}
   .spread {display:block}
   #rack {height:24dvh;margin-bottom:14px}

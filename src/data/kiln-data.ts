@@ -1,3 +1,4 @@
+import { studioPairs } from './studio-pairs'
 // ABOUTME: 窑变算法所有静态数据
 // ABOUTME: 输入类型 / 结果类型 / 釉色矩阵 / 稀有度概率表 / 文化彩蛋
 
@@ -55,10 +56,30 @@ export const recipes:GlazeRecipe[]=[
   {name:'钴料罩透明釉',peak:1280,oxidation:['青花釉','青花釉'],reduction:['青花釉','青花釉'],hint:'借用青花的蓝白效果。真正的青花需要先用钴料绘饰。'},
   {name:'钧系乳浊釉',peak:1250,oxidation:['钧窑天蓝','钧窑天蓝'],reduction:['钧窑玫瑰紫','钧窑玫瑰紫'],hint:'蓝色乳光中可见斑驳色带。这里用紫斑表现含铜钧釉的还原呈色。'},
   {name:'仿炉钧花釉',peak:1220,oxidation:['炉钧釉','炉钧釉'],reduction:['炉钧釉','炉钧釉'],hint:'高温花釉模拟炉钧色带，传统炉钧另有低温二次烧制工艺。'},
-  {name:'高铁黑釉',peak:1260,oxidation:['酱黑釉','茶叶末釉'],reduction:['酱黑釉','酱黑釉'],hint:'缓冷给晶体留出生长时间。还原烧偶有曜变风格的彩斑，仅作艺术模拟。'}
+  {name:'高铁黑釉',peak:1260,oxidation:['酱黑釉','茶叶末釉'],reduction:['酱黑釉','酱黑釉'],hint:'缓冷给晶体留出生长时间。还原烧偶有曜变风格的彩斑，仅作艺术模拟。'},
+  ...studioPairs.map<GlazeRecipe>(({name})=>({
+    name:'拟色 · '+name,peak:1240,oxidation:[name,name],reduction:[name,name],
+    hint:'游戏拟色，选用同名底釉为主釉。'
+  }))
 ]
 
 export const glazeColors:Record<string,number>={
+  ...Object.fromEntries(studioPairs.map(g=>[g.name,g.color])),
+  霞绡釉:0xe9939d,
+  丹砂釉:0xac3426,
+  藕荷釉:0xb68fa7,
+  鹅黄釉:0xf3df97,
+  麦穗釉:0xc39542,
+  赤陶霞釉:0xca7854,
+  湖水釉:0x57a8b9,
+  碧玉釉:0x207363,
+  雨过青釉:0x7095a4,
+  苔绿釉:0x526039,
+  浅葱釉:0x86b9d5,
+  靛青釉:0x262c61,
+  丁香紫釉:0x967bb5,
+  银星釉:0x363b48,
+  杏仁釉:0xe6cda9,
   白瓷:0xF5F0E8,青白釉:0xC8D8C0,影青釉:0xB8CEC0,天青釉:0x7BA7BC,粉青釉:0x9CC4B0,梅子青:0x5B8C6F,
   甜白釉:0xFAF5EE,黄釉:0xD4A848,绿釉:0x6B8E5A,青花釉:0x2B5A8C,霁蓝釉:0x1A3A6C,郎窑红:0xA0281E,
   钧窑天蓝:0x4A7FA5,炉钧釉:0x5C8A6A,茶叶末釉:0x6B7250,曜变天目:0x1A1A2E,钧窑玫瑰紫:0x8B3A62,铜红釉:0xB83030,酱黑釉:0x35231c,
@@ -67,6 +88,7 @@ export const glazeColors:Record<string,number>={
 }
 // Variations stay within the selected family. Grade never enters commission scoring.
 const variations:Record<string,string>={
+  ...Object.fromEntries(studioPairs.map(g=>[g.name,g.variant])),
   白瓷:'象牙白釉',甜白釉:'象牙白釉',青白釉:'月白釉',影青釉:'月白釉',
   天青釉:'月白釉',粉青釉:'豆青釉',梅子青:'豆青釉',黄釉:'蜜蜡黄釉',
   绿釉:'孔雀绿釉',铜红釉:'桃花釉',郎窑红:'海棠红釉',霁蓝釉:'霁青釉',青花釉:'霁青釉',

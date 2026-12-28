@@ -56,5 +56,6 @@ export function bindBook(){
     dialog.onclose=()=>dialog.remove()
     document.body.append(dialog)
     dialog.showModal()
+    grid.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'})
   }
 }

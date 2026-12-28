@@ -6,6 +6,17 @@ import { notes } from '../src/data/glaze-notes'
 import { shapePresets } from '../src/data/shape-presets'
 import { bandGeometry,vesselGeometry } from '../src/shared/vessel'
 
+import { GLAZE_BASES } from '../src/data/glaze-bases'
+import { studioPairs } from '../src/data/studio-pairs'
+
+assert.equal(Object.keys(glazeColors).length,60)
+for(const pair of studioPairs){
+  const base=GLAZE_BASES.find(g=>g.id===pair.id)
+  const recipe=recipes.find(r=>r.oxidation.includes(pair.name))
+  assert.equal(base?.name,pair.name)
+  assert.ok(recipe)
+  assert.equal(outcome({glaze:recipe.name,atmosphere:'oxidation',cooling:'natural'}).variant,pair.variant)
+}
 const reachable=new Set<string>()
 for(const recipe of recipes) for(const atmosphere of ['oxidation','reduction'] as const) {
   for(const cooling of ['natural','slow'] as const){

@@ -554,7 +554,7 @@ class KilnApp {
       qingbai:'青白釉',celadon:'天青釉',mibai:'甜白釉',tiehong:'酱黑釉',youhong:'铜红釉',tianlan:'钧窑天蓝',junzi:'钧窑玫瑰紫',
       jianghei:'酱黑釉',tuhuang:'黄釉',lvyou:'绿釉',douqing:'粉青釉',meizi:'梅子青',moon:'青白釉',peach:'铜红釉',honey:'黄釉',peacock:'绿釉',sujian:'酱黑釉'
     }
-    const target=preferences[primary]
+    const target=preferences[primary] ?? base?.name ?? ''
     const match=recipes.find(r=>r.oxidation.includes(target)||r.reduction.includes(target))
     if(match){
       const atmosphere=match.oxidation.includes(target)?'oxidation':'reduction'

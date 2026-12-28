@@ -3,7 +3,7 @@ import refs from './data/folio-refs.json'
 import { paletteForStudy } from './data/folio-colors'
 import { enableGuide } from './shared/english'
 import { DYNASTY_CATEGORIES } from './data/glaze-patterns'
-import { mountSample } from './order-model'
+import './order-model.css'
 import { ledger, orders, sample, unlock, type Order } from './orders'
 
 const desk = document.querySelector('dialog')!
@@ -23,9 +23,9 @@ function render() {
 
   document.querySelector('#stats')!.textContent = `铜钱 ${book.coins} 已解锁 ${book.unlocked.length}/${orders.length} 已交付 ${Object.keys(book.best).length}`
   const available = (o: Order) => book.unlocked.includes(o.pattern.id)
-  const list = orders.filter(o=>(!unlocked.checked || available(o)) && (!era.value || era.value===o.pattern.category)
+  const list = !atlas && matchMedia("(max-width:760px)").matches ? [...orders] : orders.filter(o=>(!unlocked.checked || available(o)) && (!era.value || era.value===o.pattern.category)
     && (o.pattern.name+o.pattern.dynasty+o.title+o.pattern.id).includes(field?.value.trim() ?? ''))
-  document.querySelector('h2')!.textContent = (atlas ? '纹样图鉴' : '顾客委托')+' · '+list.length+' / '+orders.length
+  document.querySelector('h2')!.textContent = atlas ? '纹样图鉴 · '+list.length+' / '+orders.length : '顾客委托'
   if (!atlas) list.sort((a,b)=> Number(available(b))-Number(available(a)) ||
     Number(!!book.best[a.pattern.id])-Number(!!book.best[b.pattern.id]))
   if (!selected || !list.includes(selected)) selected = list[0]
@@ -51,7 +51,9 @@ function render() {
       ${available(current)?`<a class="action" href="/wheel.html?order=${pattern.id}">${localStore.getItem('yyx_order_'+pattern.id)?'继续制作':'接下委托'}</a>`:
       `<button class="action" ${cost>0?'disabled':''}>解锁 · ${price} 铜钱${cost>0?'（还差 '+cost+'）':''}</button>`}
     </div>`
-  if (!atlas && desk.open) mountSample(detail,current)
+  if (!atlas && desk.open) void import('./order-model').then(({mountSample})=>{
+    if(desk.open && selected===current && location.hash==='#orders') mountSample(detail,current)
+  })
   detail.querySelector('button.action')?.addEventListener('click',()=>{unlock(current); render()})
   detail.scrollTop=0
 }
@@ -66,8 +68,8 @@ rack.onclick = event => {
 function sync() {
   if (['#orders','#book'].includes(location.hash)) {
     if (!desk.open) desk.showModal()
+    render()
   } else desk.close()
-  render()
 }
 for(const input of [field,unlocked,era]) if(input) input.oninput=()=>{rack.scrollTop=0;render()}
 document.querySelector('#close')!.addEventListener('click',()=>desk.close())

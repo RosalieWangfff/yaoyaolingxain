@@ -1,6 +1,6 @@
 #firing {position:fixed;inset:0;isolation:isolate;background:#170e0b;font-family:"Noto Serif SC",SimSun,serif;color:#faecd2;--heat:0;--room:1}
 #firing [hidden] {display:none!important}
-.kiln-room {position:absolute;inset:0;background:linear-gradient(90deg,#170a0422,transparent 38%,#1a0d075e 67%,#0f090875),url(/kiln-room.png) 0 0/100% 100%;opacity:var(--room);transition:opacity 1s}
+.kiln-room {position:absolute;inset:0;background:linear-gradient(90deg,#170a0422,transparent 38%,#1a0d075e 67%,#0f090875),url(/kiln-room.webp) 0 0/100% 100%;opacity:var(--room);transition:opacity 1s}
 #firing::before {content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 33% 50%,#704326,transparent 48%)}
 .hearth {position:absolute;inset:0 auto 0 0;width:66%}
 #kilnCanvas {position:absolute;inset:16% 0 12%;cursor:grab;transition:opacity .8s;isolation:isolate}
