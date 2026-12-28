@@ -773,6 +773,7 @@
         返回
       </a>
       <h1 class="page-title">上釉</h1>
+      <a href="/#book" class="mobile-atlas">图鉴</a>
     </header>
 
     <!-- 主内容 -->
@@ -798,6 +799,12 @@
           <div class="layer-tabs">
             <button class="layer-tab active" data-layer="pattern">纹样</button>
             <button class="layer-tab" data-layer="base">底图</button>
+            <select id="mobileEra" aria-label="纹样朝代"></select>
+            <div id="palettePager">
+              <button type="button" aria-label="上一页" data-step="-1">‹</button>
+              <span aria-live="polite"></span>
+              <button type="button" aria-label="下一页" data-step="1">›</button>
+            </div>
           </div>
 
           <!-- 底图（整体釉色）面板 -->
@@ -855,7 +862,7 @@
               <span class="opacity-label">透明度</span>
               <span class="opacity-value" id="opacityValue">70%</span>
             </div>
-            <input type="range" class="opacity-slider" id="opacitySlider" min="20" max="100" value="70">
+            <input type="range" class="opacity-slider" id="opacitySlider" aria-label="纹样透明度" min="20" max="100" value="70">
           </div>
           <div class="current-band-status">
             <div class="current-band-dot"></div>
@@ -880,7 +887,8 @@
 
     <!-- 底部导航 -->
     <footer class="page-footer">
-      <button class="btn btn-secondary" id="cancelBtn">清除全部</button>
+      <button class="btn btn-secondary" id="clearBand" title="清除当前层纹样">清本层</button>
+      <button class="btn btn-secondary" id="cancelBtn" title="清除所有纹样">清除全部</button>
       <button class="btn btn-primary" id="applyBtn" style="margin-right: 8px;">应用纹样</button>
       <a href="/kiln.html" class="btn btn-primary" target="_top" style="background: linear-gradient(135deg, #FF4500 0%, #B8860B 100%); text-decoration: none; display: inline-block;">开窑</a>
     </footer>

@@ -99,7 +99,9 @@ class KilnApp {
     this.camera.aspect=w/h
     const height=this.size.y
     const width=Math.max(this.size.x,this.size.z)
-    const visible=Math.max(height*1.39,width/(this.camera.aspect*.51))
+    const phone=window.matchMedia('(max-width:760px) and (orientation:portrait)').matches
+    const visible=phone ? Math.max(height*1.26,width/(this.camera.aspect*.73)) :
+      Math.max(height*1.39,width/(this.camera.aspect*.51))
     const distance=visible/(2*Math.tan(Math.PI/9))+.16*width
     this.controls.minDistance=distance*.68
     this.controls.maxDistance=distance*1.55
@@ -307,7 +309,7 @@ class KilnApp {
     this.temperature(0,25)
     document.querySelector<HTMLElement>('#preKilnPanel')!.hidden=true
     document.querySelector<HTMLElement>('#kilnHud')!.hidden=false
-    document.querySelector<HTMLButtonElement>('#skipFire')!.focus()
+    document.querySelector<HTMLButtonElement>('#skipFire')!.focus({preventScroll:true})
     if(this.reduced) this.cool()
   }
 
@@ -343,7 +345,7 @@ class KilnApp {
     const open=document.querySelector<HTMLButtonElement>('#openKiln')!
     document.querySelector<HTMLElement>('#kilnSeal')!.hidden=false
     open.hidden=false
-    open.focus()
+    open.focus({preventScroll:true})
   }
 
   private reveal(){
@@ -357,7 +359,7 @@ class KilnApp {
     const skip=document.querySelector<HTMLButtonElement>('#skipFire')!
     skip.hidden=false
     skip.textContent='直接看成品'
-    skip.focus()
+    skip.focus({preventScroll:true})
     this.result=this.computeKilnResult()
     this.finishPottery(this.result)
     this.started=performance.now()
@@ -424,7 +426,9 @@ class KilnApp {
     const book=document.querySelector<HTMLButtonElement>('#glazeBook')!
     book.dataset.glaze=result.glazeName
     const added=first && discovered().has(result.glazeName)
-    book.textContent=(added?'新收录 · ':'')+notes[result.glazeName][1]+'　查看釉色图鉴 ›'
+    book.textContent=matchMedia('(max-width:760px) and (orientation:portrait)').matches
+      ? (added?'新收录 · ':'')+'釉色图鉴 ›'
+      : (added?'新收录 · ':'')+notes[result.glazeName][1]+'　查看釉色图鉴 ›'
     if(!this.kilnSession) return
     const {profile,heightOffsets,shape,color:clay,glazeBaseId,bands}=this.kilnSession
     const entry=addToArchive({profile,heightOffsets,shape,color:clay,glazeBaseId,bands:bands ?? {},result})

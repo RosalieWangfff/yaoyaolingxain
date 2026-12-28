@@ -37,6 +37,8 @@ class GlazeApp {
   private selectedBand: string = activeOrder?.band.id ?? 'belly'
   private bandStates: Map<string, BandState> = new Map()
   private patternOpacity = 0.7
+  private readonly page = { pattern:0, base:0 }
+  private readonly portrait = matchMedia('(max-width:760px) and (orientation:portrait)')
   private currentCategory = 'all'
   private textureCache: Map<string, THREE.Texture> = new Map()
   private textureLoader: THREE.TextureLoader = new THREE.TextureLoader()
@@ -63,6 +65,7 @@ class GlazeApp {
     this.renderBaseGrid()
     this.renderPatternList()
     this.refreshChecklist()
+    this.updatePalette(true)
     this.animate()
   }
 
@@ -468,7 +471,7 @@ class GlazeApp {
           document.querySelectorAll('.base-card').forEach(c => c.classList.remove('active'))
           document.querySelector(`.base-card[data-base-id="${bs.baseId}"]`)?.classList.add('active')
         }
-
+        this.updatePalette(true)
       })
     })
   }
@@ -646,6 +649,7 @@ class GlazeApp {
     const patternPanel = document.getElementById('patternPanel')
     if (basePanel) basePanel.style.display = layer === 'base' ? 'flex' : 'none'
     if (patternPanel) patternPanel.style.display = layer === 'pattern' ? 'flex' : 'none'
+    this.updatePalette()
   }
 
   /** 渲染纹样列表 */
@@ -655,6 +659,8 @@ class GlazeApp {
     if (!list) return
 
     this.currentCategory = category
+    this.page.pattern = 0
+    document.querySelector<HTMLSelectElement>('#mobileEra')!.value = category
 
     if (noneItem) {
       noneItem.classList.toggle('visible', category === 'none')
@@ -678,6 +684,7 @@ class GlazeApp {
       </div>
     `).join('')
 
+    this.updatePalette()
     if (!filtered.length) list.innerHTML = '<a href="/#book" style="grid-column:1/-1;color:#ffe2a5">尚未解锁此时期纹样 · 去图鉴</a>'
     list.querySelectorAll('.pattern-item').forEach(item => {
       item.addEventListener('click', () => {
@@ -685,6 +692,7 @@ class GlazeApp {
         const pattern = PATTERNS.find(p => p.id === id)
         if (pattern) {
           this.applyPatternToBand(this.selectedBand, pattern)
+          this.updatePalette()
         }
       })
     })
@@ -707,7 +715,56 @@ class GlazeApp {
     }
   }
 
+  // Reuse the desktop lists and keep independent page positions for the two palettes.
+  private updatePalette(revealSelection = false) {
+    const mobile = this.portrait.matches
+    const layer = this.currentLayer
+    const pager = document.querySelector<HTMLElement>('#palettePager')!
+    document.querySelector<HTMLSelectElement>('#mobileEra')!.hidden = layer === 'base' || atBooth
+    const size = atBooth ? 6 : 8
+    const motif = this.bandStates.get(this.selectedBand)?.pattern?.id
+    for (const kind of ['base','pattern'] as const) {
+      const entries = Array.from(document.querySelectorAll<HTMLElement>(
+        kind === 'base' ? '#baseGrid .base-card' : '#patternList .pattern-item'
+      ))
+      const pages = Math.max(1,Math.ceil(entries.length / size))
+      const selected = entries.findIndex(el=>kind === 'base' ? el.dataset.baseId===this.currentBaseId : el.dataset.id===motif)
+      if(revealSelection) this.page[kind] = Math.max(0,Math.floor(selected / size))
+      const current = this.page[kind] = Math.max(0, Math.min(pages-1,this.page[kind]))
+      entries.forEach((el,i)=>{
+        el.classList.toggle('off-page',mobile && Math.floor(i / size)!==current)
+        el.classList.toggle('active',i===selected)
+      })
+      if(layer!==kind) continue
+      pager.hidden = pages===1
+      pager.querySelector('span')!.textContent = (current+1)+'/'+pages
+      pager.querySelectorAll<HTMLButtonElement>('button').forEach(b=>{
+        b.disabled = Number(b.dataset.step)<0 ? current===0 : current===pages-1
+      })
+    }
+  }
+
   private setupEvents() {
+    const era=document.querySelector<HTMLSelectElement>('#mobileEra')!
+    for(const tab of document.querySelectorAll<HTMLElement>('.category-tab')){
+      const value=tab.dataset.category
+      if(value && value!=='none') era.add(new Option(tab.textContent ?? value,value))
+    }
+    era.onchange=()=>document.querySelector<HTMLButtonElement>('.category-tab[data-category="'+era.value+'"]')?.click()
+    document.querySelectorAll<HTMLButtonElement>('#palettePager button').forEach(b=>{
+      b.onclick=()=>{
+        this.page[this.currentLayer]+=Number(b.dataset.step)
+        this.updatePalette()
+      }
+    })
+    document.querySelector('#clearBand')!.addEventListener('click',()=>{
+      this.applyPatternToBand(this.selectedBand,null)
+      this.updatePalette()
+    })
+    this.portrait.addEventListener('change',()=>{
+      if(this.currentCategory==='none' && this.portrait.matches) document.querySelector<HTMLButtonElement>('.category-tab[data-category=all]')?.click()
+      this.updatePalette(true)
+    })
     // 顶级 tab：底图 / 纹样
     document.querySelectorAll('.layer-tab').forEach(tab => {
       tab.addEventListener('click', () => {
@@ -731,6 +788,7 @@ class GlazeApp {
     if (clearBtn) {
       clearBtn.addEventListener('click', () => {
         this.applyPatternToBand(this.selectedBand, null)
+        this.updatePalette()
       })
     }
 
@@ -755,6 +813,7 @@ class GlazeApp {
         for (const band of bandConfigs) {
           this.applyPatternToBand(band.id, null)
         }
+        this.updatePalette()
       })
     }
 
@@ -787,7 +846,8 @@ class GlazeApp {
       if(width<=760 && window.innerHeight>window.innerWidth){
         const extent=new THREE.Box3().setFromObject(this.pottery).getSize(new THREE.Vector3())
         const span=Math.max(extent.x,extent.z)
-        const view=Math.max(extent.y*1.28,span*1.18/this.camera.aspect,span*.72)
+        const usableWidth=Math.max(width*.45,width-(activeOrder ? 136 : 102))
+        const view=Math.max(extent.y*1.12,span*height/usableWidth,span*.72)
         const distance=view/(2*Math.tan(Math.PI/8))+span*.28
         this.camera.position.set(0,this.controls.target.y+distance*.13,distance)
         this.controls.minDistance=distance*.6
