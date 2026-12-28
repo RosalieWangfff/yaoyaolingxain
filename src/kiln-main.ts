@@ -434,7 +434,7 @@ class KilnApp {
     const entry=addToArchive({profile,heightOffsets,shape,color:clay,glazeBaseId,bands:bands ?? {},result})
     const saved=!localStore.hasPending('yyx_archive') && loadArchive().some(work=>work.id===entry.id)
     document.querySelector('#saveStatus')!.textContent=saved?'已收入本机窑藏':'本机存储受限，作品暂未保存'
-    if(activeOrder) showDelivery(this.kilnSession,result)
+    if(activeOrder) showDelivery(this.kilnSession,result,saved)
     else if(saved) clearSession()
   }
 

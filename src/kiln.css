@@ -106,3 +106,39 @@ body[data-stage=kiln] .commission.receipt button.deliver {background:#943f26;col
   #preKilnPanel #firingBase{margin-bottom:6px}
   #preKilnPanel .flex:has(#peak){margin:7px 0}
 }
+
+/* A kiln grade belongs to the piece, independently of the customer's decision. */
+dialog.delivery {
+  position:fixed;inset:54% auto auto 76%;transform:translate(-50%,-50%);margin:0;
+  width:clamp(326px,32vw,460px);max-width:94vw;max-height:86dvh;z-index:220;
+  padding:28px;color:#482e1e;font:16px/1.6 "Noto Serif SC",serif;
+  background:linear-gradient(122deg,#fff6e3,#f0dfbe);border:1px solid #d2ac70;
+  outline:1px solid #9e763f70;outline-offset:-6px;box-shadow:0 12px 54px #14080366
+}
+.delivery-glaze,.delivery header,.delivery-actions{display:flex;align-items:center;gap:10px}
+.delivery-glaze{padding-bottom:15px;border-bottom:1px solid #b08b5360;font-size:15px}
+.delivery-glaze strong{padding:2px 9px;border-radius:3px;background:#4f4838;color:#fff4d5;font-size:14px}
+.delivery-glaze [data-grade=A],.delivery-glaze [data-grade=S]{background:#31534b}
+.delivery-glaze [data-grade=SR],.delivery-glaze [data-grade=SSR]{background:#702b1b;color:#ffe196;box-shadow:inset 0 0 0 1px #bb8532}
+.delivery-glaze a,.delivery-glaze [role=status]{margin-left:auto;color:#27584c;white-space:nowrap}
+.delivery-glaze [role=status]{color:#932f1b}
+.delivery header{margin:19px 0 7px}
+.delivery h2{font-size:25px;letter-spacing:.09em;margin:0;font-weight:600}
+.delivery b{color:#8d3925;border:1px solid currentColor;border-radius:2px;font:600 13px/1.6 serif;letter-spacing:.08em;padding:0 6px}
+.delivery[data-accepted=true] b{color:#276054}
+.delivery p{margin:0 0 22px;color:#654733;line-height:1.65}
+.delivery-actions>*{flex:1;text-align:center;white-space:nowrap;padding:11px 0;color:#5a3b24;border:1px solid #ba9867;background:#fff9ed44;cursor:pointer;font:inherit;text-decoration:none}
+.delivery-actions .primary{background:#873d28;color:#fff4da;border-color:#74351f}
+.delivery-actions .deliver{flex:2}
+.delivery-actions>*:hover{filter:brightness(1.12)}
+@media(max-width:760px) and (orientation:portrait){
+  dialog.delivery{inset:auto 10px var(--foot);transform:none;width:auto;max-width:none;padding:13px 15px;font-size:14px}
+  .delivery-glaze{font-size:13px;gap:7px;padding-bottom:7px}
+  .delivery-glaze strong{font-size:12px;padding:2px 7px}
+  .delivery header{margin:6px 0 2px}
+  .delivery h2{font-size:19px;line-height:1.4}
+  .delivery b{font-size:12px}
+  .delivery p{font-size:13px;line-height:1.45;margin:0 0 9px}
+  .delivery-actions{gap:6px}
+  .delivery-actions>*{padding:8px 0;line-height:22px}
+}

@@ -70,24 +70,66 @@ export function showBrief() {
     link.setAttribute('href',stageUrl(href))
   })
 }
-export function showDelivery(piece:PotterySession, fired:KilnResult) {
+function customerReceipt(o:typeof orders[number],piece:PotterySession,fired:KilnResult,saved:boolean){
+  const result=evaluate(o,piece)
+  const dialog=document.createElement('dialog')
+  dialog.className='receipt delivery'
+  dialog.setAttribute('aria-labelledby','deliveryTitle')
+  const wrongShape=piece.shape!==o.shape.id
+  const fixShape=wrongShape || result.hasTheme
+  const feedback=result.accepted
+    ? '这'+o.pattern.name+'正合我意，多谢你费心了。'
+    : wrongShape ? '这件也别致，我想要的是样图里的'+o.shape.name+'。'
+    : !result.hasTheme ? '能为我添上'+o.pattern.name+'吗？'
+    : '再照着样图修一修轮廓，就更合心意了。'
+  dialog.innerHTML=`
+    <div class="delivery-glaze">
+      <strong data-grade="${fired.rarity}">${fired.rarity} · ${rarityLabels[fired.rarity]}</strong>
+      <span>${fired.glazeName}</span>
+      ${saved?'<a href="/archive.html">已入窑藏 ›</a>':'<span role="status">未能保存</span>'}
+    </div>
+    <header><h2 id="deliveryTitle">${o.title}</h2><b>${result.accepted?'可交付':'待调整'}</b></header>
+    <p aria-live="polite">「${feedback}」</p>
+    <div class="delivery-actions">
+      <button class="inspect">看窑变</button>
+      ${result.accepted
+        ? `<button class="primary deliver">交付 · 领 ${result.coins} 铜钱</button>`
+        : `<a class="${fixShape?'primary':''}" href="${stageUrl('/wheel.html')}">修坯</a>
+           <a class="${fixShape?'':'primary'}" href="${stageUrl('/glaze.html')}">改纹样</a>`}
+    </div>`
+  dialog.dataset.accepted=String(result.accepted)
+  dialog.querySelector('.deliver')?.addEventListener('click',()=>{
+    const message=dialog.querySelector('p')!
+    if(JSON.stringify(loadSession())!==JSON.stringify(piece) || !deliver(o,piece)){
+      message.textContent='委托已变更，请回委托簿确认。'
+      dialog.querySelector('.deliver')!.outerHTML='<a class="primary" href="/#orders">回委托簿</a>'
+      return
+    }
+    clearSession()
+    const balance=ledger().coins
+    dialog.querySelector('b')!.textContent='已交付'
+    message.textContent='收到 '+result.coins+' 铜钱 · 现有 '+balance+' 铜钱'
+    dialog.querySelector('.deliver')!.outerHTML=
+      '<a href="/#book">纹样图鉴</a><a class="primary" href="/#orders">下一单</a>'
+    dialog.querySelector<HTMLElement>('.primary')!.focus({preventScroll:true})
+  })
+  return dialog
+}
+
+export function showDelivery(piece:PotterySession, fired:KilnResult, saved=false) {
   const o = activeOrder
   if (!o) return
-  const result = evaluate(o,piece)
-  const modal = document.createElement('dialog')
-  modal.className='commission receipt'
-  modal.innerHTML = atBooth ? `<h2>${o.title} · ${result.score} 分</h2>
+  const modal = atBooth ? document.createElement('dialog') : customerReceipt(o,piece,fired,saved)
+  if(atBooth){
+    const result=evaluate(o,piece)
+    modal.className='commission receipt'
+    modal.innerHTML = `<h2>${o.title} · ${result.score} 分</h2>
     <div class="fired-label">${fired.glazeName} · ${fired.rarity} ${rarityLabels[fired.rarity]}</div>
     ${sample(o,'receipt')}
     <p>${result.accepted?'达标 · 可登记成绩':'未达标 · 仍可登记'}</p>
     <a href="${stageUrl('/wheel.html')}">继续修坯</a> <a href="${stageUrl('/glaze.html')}">调整纹样</a>
-    <button class="inspect">查看窑变</button>` : `<h2>${o.title}</h2>
-    ${sample(o,'receipt')}
-    <p>${result.accepted ? result.score>=90?'这正是我心里的样子！':'这件有你自己的味道，我收下了。' : piece.shape!==o.shape.id?'想要的是样图里的'+o.shape.name+'，再试一次吧。':!result.hasTheme?'我还想在器身上看见'+o.pattern.name+'。':'再看看样图的轮廓，稍作修整吧。'}</p>
-    ${result.accepted?`<button class="deliver">交付作品 · ${result.coins} 铜钱</button>`:''}
-    <a href="${stageUrl('/wheel.html')}">继续修坯</a> <a href="${stageUrl('/glaze.html')}">调整纹样</a>
     <button class="inspect">查看窑变</button>`
-  if(atBooth){
+
     const form=document.createElement('form')
     form.className='sign-score'
     form.innerHTML='<select aria-label="匠人称号"><option>青瓷匠</option><option>云纹匠</option><option>描金匠</option><option>白瓷匠</option></select><button type="submit">登记成绩</button>'
@@ -124,22 +166,10 @@ export function showDelivery(piece:PotterySession, fired:KilnResult) {
     event.stopImmediatePropagation()
     modal.show()
     modal.scrollTop=0
-    mountSample(modal,o)
+    if(atBooth) mountSample(modal,o)
   },true)
   modal.querySelector('.inspect')?.addEventListener('click',()=>modal.close())
-  modal.querySelector('.deliver')?.addEventListener('click',()=>{
-    if (JSON.stringify(loadSession()) !== JSON.stringify(piece)) {
-      modal.querySelector('p')!.textContent='这笔委托已变更，请重新进入委托簿。'
-      return
-    }
-    if (!deliver(o,piece)) {
-      location.replace('/#orders')
-      return
-    }
-    clearSession()
-    location.replace('/#orders')
-  })
   modal.show()
   modal.scrollTop=0
-  mountSample(modal,o)
+  if(atBooth) mountSample(modal,o)
 }
