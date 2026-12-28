@@ -209,18 +209,20 @@
       .hint-panel { right: 16px; bottom: 16px; padding: 10px 12px; font-size: 11px; }
     }
   </style>
-  <script type="module" crossorigin src="./assets/showcase-DLPPyoYI.js"></script>
-  <link rel="modulepreload" crossorigin href="./assets/OrbitControls-6ZGZjoAI.js">
-  <link rel="modulepreload" crossorigin href="./assets/finishes-DrxV7CD5.js">
-  <link rel="modulepreload" crossorigin href="./assets/order-model-DAbHBX48.js">
-  <link rel="modulepreload" crossorigin href="./assets/english-CZhg8qgJ.js">
-  <link rel="modulepreload" crossorigin href="./assets/site-chrome-DGz4CTL9.js">
-  <link rel="modulepreload" crossorigin href="./assets/fired-C3a4mCrM.js">
-  <link rel="modulepreload" crossorigin href="./assets/archived-vessel-zUwhYXp5.js">
+  <script type="module" crossorigin src="./assets/showcase-DFJPP7Y5.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/shape-presets-BfhMUZtP.js">
+  <link rel="modulepreload" crossorigin href="./assets/OrbitControls-DcDIQ2u5.js">
+  <link rel="modulepreload" crossorigin href="./assets/finishes-DwzzYL7p.js">
+  <link rel="modulepreload" crossorigin href="./assets/order-model-BP2fBgHe.js">
+  <link rel="modulepreload" crossorigin href="./assets/english-hx3pGvBk.js">
+  <link rel="modulepreload" crossorigin href="./assets/order-model-CigEvvmL.js">
+  <link rel="modulepreload" crossorigin href="./assets/site-chrome-BaRUpLb0.js">
+  <link rel="modulepreload" crossorigin href="./assets/fired-GCbSNEGL.js">
+  <link rel="modulepreload" crossorigin href="./assets/archived-vessel-ve3DhQaS.js">
   <link rel="modulepreload" crossorigin href="./assets/mobile-detect-DfM_za-D.js">
-  <link rel="stylesheet" crossorigin href="./assets/finishes-DS4hh2Qg.css">
+  <link rel="stylesheet" crossorigin href="./assets/finishes-DRuK1y3O.css">
   <link rel="stylesheet" crossorigin href="./assets/order-model-ikLw30QB.css">
-  <link rel="stylesheet" crossorigin href="./assets/site-chrome-B3RT--_L.css">
+  <link rel="stylesheet" crossorigin href="./assets/site-chrome-BHFRUBK1.css">
 <style>:root{--head:calc(env(safe-area-inset-top,0px) + 12px);--foot:calc(env(safe-area-inset-bottom,0px) + 12px)}
 :root[data-baidu]{--foot:86px;--head:12px}
 body{overscroll-behavior:none}
@@ -245,7 +247,7 @@ html .shape-guide{bottom:calc(var(--foot) + 153px);font-size:12px;max-width:94vw
 html[data-page=index] .menu>div{gap:12px;flex-wrap:wrap}
 html[data-page=index] main{min-height:100dvh;align-items:flex-end;padding:0 6vw var(--foot)}
 html[data-page=index] .menu{width:100%;margin:0 0 4dvh;text-align:center}
-html[data-page=index] .menu h1{margin-bottom:16px;text-shadow:0 2px 12px #241200}
+html[data-page=index] .menu h1{margin-bottom:clamp(46px,10dvh,104px);text-shadow:0 2px 12px #241200}
 html[data-page=index] .menu nav{margin:auto;max-width:340px;gap:12px}
 html[data-page=index] .menu>div{margin-top:16px;justify-content:space-between;gap:4px;font-size:15px}
 html[data-page=index] .menu>div a{padding:12px 0}
@@ -308,7 +310,7 @@ html #preKilnPanel fieldset button{flex:1;min-width:0;white-space:nowrap;padding
 html #preKilnPanel :is(.kiln-primary,.back-glaze){padding:9px 0;margin:0;font-size:14px}
 html #preKilnPanel .back-glaze{grid-column:1;grid-row:7}
 html #preKilnPanel #fireBtn{grid-column:2;grid-row:7}
-html .archive-page .archive-header{margin-top:0}html .archive-page{padding:var(--head) 14px var(--foot)}
+html .archive-page .archive-header{margin-top:0}
 html .archive-header{flex-wrap:wrap;gap:8px;height:auto;padding:0 0 10px}
 html .archive-actions{display:flex;flex-wrap:wrap;gap:6px}
 html .archive-actions>*{padding:8px;font-size:13px}
@@ -443,6 +445,7 @@ html #resultPanel #shareBtn{padding:7px;margin:0;font-size:14px}
   }
   html[data-page=glaze] :is(.pattern-item,.base-card).armed{outline:2px solid #efc169;outline-offset:-2px;background:#764324}
   html[data-page=glaze] #patternList .pattern-preview{height:calc(100% - 16px);min-height:0;width:100%;border-radius:3px;margin:0}
+  html[data-page=glaze] #baseGrid .base-card{cursor:pointer;touch-action:manipulation}
   html[data-page=glaze] #baseGrid .base-swatch{width:auto;height:calc(100% - 16px);max-height:38px;aspect-ratio:1;margin:0}
   html[data-page=glaze] :is(#baseGrid .base-name,#patternList .pattern-name){font-size:12px;line-height:14px;letter-spacing:0;margin:0;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
   html[data-page=glaze] #glazeGhost:not([hidden]){display:grid;place-items:center;position:fixed;top:0;left:0;z-index:3000;pointer-events:none;width:52px;height:46px;background:#fff1d7e0;border:1px solid #b98d4d;box-shadow:0 2px 9px #23140060;border-radius:8px}
@@ -491,6 +494,21 @@ html #resultPanel #shareBtn{padding:7px;margin:0;font-size:14px}
   html #resultPanel .kiln-actions{position:static}
   html #resultPanel #shareBtn{line-height:20px}
   html #resultPanel .kiln-actions>*{padding:9px 0}
+}
+
+@media(max-width:760px){
+  html[data-page=index] #desk.customer header+div{display:none}
+  html[data-page=index] #desk.customer header{margin-bottom:6px}
+  html[data-page=glaze] body,html[data-page=glaze] #app{height:100dvh;min-height:0}
+  html[data-page=archive] .archive-page{padding:var(--head) 14px var(--foot)!important}
+  html[data-page=archive] .archive-header{margin-bottom:14px}
+  html[data-page=archive] .archive-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px!important}
+  html[data-page=archive] .archive-card{padding:7px!important}
+  html[data-page=archive] .card-thumb{aspect-ratio:1;height:auto}
+  html[data-page=archive] .card-name{margin-top:6px;font-size:15px}
+  html[data-page=archive] .card-subtitle{display:none}
+  html[data-page=archive] .card-date{margin-top:3px;font-size:11px}
+  html[data-page=archive] .card-rarity{top:8px;right:8px;font-size:11px;padding:2px 6px}
 }
 </style></head>
 <body>
