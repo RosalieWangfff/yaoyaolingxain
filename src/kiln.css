@@ -122,7 +122,8 @@ dialog.delivery {
 .delivery-glaze [data-grade=SR],.delivery-glaze [data-grade=SSR]{background:#702b1b;color:#ffe196;box-shadow:inset 0 0 0 1px #bb8532}
 .delivery-glaze a,.delivery-glaze [role=status]{margin-left:auto;color:#27584c;white-space:nowrap}
 .delivery-glaze [role=status]{color:#932f1b}
-.delivery header{margin:19px 0 7px}
+.delivery header{margin:19px 0;flex-wrap:wrap}
+.delivery p:empty{display:none}
 .delivery h2{font-size:25px;letter-spacing:.09em;margin:0;font-weight:600}
 .delivery b{color:#8d3925;border:1px solid currentColor;border-radius:2px;font:600 13px/1.6 serif;letter-spacing:.08em;padding:0 6px}
 .delivery[data-accepted=true] b{color:#276054}
@@ -135,7 +136,7 @@ dialog.delivery {
   dialog.delivery{inset:auto 10px var(--foot);transform:none;width:auto;max-width:none;padding:13px 15px;font-size:14px}
   .delivery-glaze{font-size:13px;gap:7px;padding-bottom:7px}
   .delivery-glaze strong{font-size:12px;padding:2px 7px}
-  .delivery header{margin:6px 0 2px}
+  .delivery header{margin:10px 0}
   .delivery h2{font-size:19px;line-height:1.4}
   .delivery b{font-size:12px}
   .delivery p{font-size:13px;line-height:1.45;margin:0 0 9px}

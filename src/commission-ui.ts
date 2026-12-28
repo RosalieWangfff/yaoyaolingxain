@@ -75,27 +75,20 @@ function customerReceipt(o:typeof orders[number],piece:PotterySession,fired:Kiln
   const dialog=document.createElement('dialog')
   dialog.className='receipt delivery'
   dialog.setAttribute('aria-labelledby','deliveryTitle')
-  const wrongShape=piece.shape!==o.shape.id
-  const fixShape=wrongShape || result.hasTheme
-  const feedback=result.accepted
-    ? '这'+o.pattern.name+'正合我意，多谢你费心了。'
-    : wrongShape ? '这件也别致，我想要的是样图里的'+o.shape.name+'。'
-    : !result.hasTheme ? '能为我添上'+o.pattern.name+'吗？'
-    : '再照着样图修一修轮廓，就更合心意了。'
   dialog.innerHTML=`
     <div class="delivery-glaze">
       <strong data-grade="${fired.rarity}">${fired.rarity} · ${rarityLabels[fired.rarity]}</strong>
       <span>${fired.glazeName}</span>
       ${saved?'<a href="/archive.html">已入窑藏 ›</a>':'<span role="status">未能保存</span>'}
     </div>
-    <header><h2 id="deliveryTitle">${o.title}</h2><b>${result.accepted?'可交付':'待调整'}</b></header>
-    <p aria-live="polite">「${feedback}」</p>
+    <header><h2 id="deliveryTitle">${result.accepted?'委托已完成':'委托待续'}</h2><b>${o.title}</b></header>
+    <p aria-live="polite"></p>
     <div class="delivery-actions">
       <button class="inspect">看窑变</button>
       ${result.accepted
-        ? `<button class="primary deliver">交付 · 领 ${result.coins} 铜钱</button>`
-        : `<a class="${fixShape?'primary':''}" href="${stageUrl('/wheel.html')}">修坯</a>
-           <a class="${fixShape?'':'primary'}" href="${stageUrl('/glaze.html')}">改纹样</a>`}
+        ? `<button class="primary deliver">领取 ${result.coins} 铜钱</button>`
+        : `<a href="/index.html">返回陶坊</a>
+           <a class="primary" href="${stageUrl('/wheel.html')}">再次制作</a>`}
     </div>`
   dialog.dataset.accepted=String(result.accepted)
   dialog.querySelector('.deliver')?.addEventListener('click',()=>{
@@ -107,7 +100,6 @@ function customerReceipt(o:typeof orders[number],piece:PotterySession,fired:Kiln
     }
     clearSession()
     const balance=ledger().coins
-    dialog.querySelector('b')!.textContent='已交付'
     message.textContent='收到 '+result.coins+' 铜钱 · 现有 '+balance+' 铜钱'
     dialog.querySelector('.deliver')!.outerHTML=
       '<a href="/#book">纹样图鉴</a><a class="primary" href="/#orders">下一单</a>'
