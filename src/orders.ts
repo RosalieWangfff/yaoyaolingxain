@@ -1,3 +1,4 @@
+import { localStore } from './shared/storage'
 import { exhibition } from './shared/booth'
 import { stories } from './data/commissions'
 import { PATTERNS } from './data/glaze-patterns'
@@ -28,10 +29,10 @@ export const palettes = [
 function paletteFor(id:string) {
   if(exhibition) return 13
   const key='yyx_palette_'+id
-  const cached=localStorage.getItem(key)
+  const cached=localStore.getItem(key)
   if (cached!==null && palettes[Number(cached)]) return Number(cached)
   const pick=Math.floor(Math.random()*palettes.length)
-  localStorage.setItem(key,String(pick))
+  localStore.setItem(key,String(pick))
   return pick
 }
 
@@ -68,7 +69,8 @@ export const orders = PATTERNS.map(pattern => {
 })
 export type Order = typeof orders[number]
 
-export function evaluate(order: Order, piece: PotterySession) {
+export const boothPassScore = 70
+export function evaluate(order: Order, piece: PotterySession, booth = exhibition) {
   const checks = order.layers.map(({band,pattern,glaze})=>{
     const applied=piece.bands?.[band.id]
     return {band,pattern,glaze, motif:applied?.patternId===pattern.id && applied.opacity>=.35,
@@ -93,22 +95,30 @@ export function evaluate(order: Order, piece: PotterySession) {
     ...checks.map(c=>!c.motif ? c.band.name+'需'+c.pattern.name+'（透明度至少 35%）' :
       !c.color ? c.band.name+'需'+c.glaze.name : ''),
   ].filter(Boolean)
-  const accepted = checks.every(c=>c.motif) && piece.shape === order.shape.id && similarity >= (order.starter ? 70 : 80)
-  return { checks, similarity, shapeHint, action, adjustIndex:worst.i, score, tips, accepted, coins: accepted ? Math.round(order.reward * score / 100) : 0 }
+  // A customer cares about the main motif. Placement and extra layers affect the reward.
+  const hasTheme = Object.values(piece.bands ?? {}).some(b=>b?.patternId===order.pattern.id && b.opacity>0)
+  const accepted = booth ? score >= boothPassScore : piece.shape===order.shape.id && hasTheme && similarity>0
+  return { checks, hasTheme, similarity, shapeHint, action, adjustIndex:worst.i, score, tips, accepted, coins: accepted ? Math.round(order.reward * score / 100) : 0 }
 }
 
 interface Ledger { coins:number; unlocked:string[]; best:Record<string,number> }
 const key = 'yyx_ledger_v1'
 export function ledger():Ledger {
-  const raw = exhibition?null:localStorage.getItem(key)
-  return raw ? JSON.parse(raw) : { coins:0, unlocked:[...starters], best:{} }
+  const raw = exhibition?null:localStore.getItem(key)
+  if(raw) {
+    try {
+      const book:Ledger=JSON.parse(raw)
+      if(Number.isFinite(book.coins) && Array.isArray(book.unlocked) && book.best && typeof book.best==='object') return book
+    } catch { /* Invalid or incomplete save. */ }
+  }
+  return { coins:0, unlocked:[...starters], best:{} }
 }
 export function unlock(order:Order) {
   const book = ledger()
   if (book.coins < order.price || book.unlocked.includes(order.pattern.id)) return
   book.coins -= order.price
   book.unlocked.push(order.pattern.id)
-  localStorage.setItem(key,JSON.stringify(book))
+  localStore.setItem(key,JSON.stringify(book))
 }
 export function deliver(order:Order, piece:PotterySession) {
   const book = ledger()
@@ -117,11 +127,11 @@ export function deliver(order:Order, piece:PotterySession) {
   if (!result.accepted || !book.unlocked.includes(id)) return
   if (typeof window!=='undefined') {
     if (paletteFor(id)!==order.seed) return false
-    localStorage.setItem('yyx_palette_'+id,String((order.seed+1+Math.floor(Math.random()*(palettes.length-1)))%palettes.length))
+    localStore.setItem('yyx_palette_'+id,String((order.seed+1+Math.floor(Math.random()*(palettes.length-1)))%palettes.length))
   }
   book.coins += result.coins
   book.best[id] = Math.max(book.best[id] ?? 0,result.score)
-  localStorage.setItem(key,JSON.stringify(book))
+  localStore.setItem(key,JSON.stringify(book))
   return true
 }
 

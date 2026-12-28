@@ -1,3 +1,4 @@
+import { localStore, sessionStore } from './storage'
 import { atBooth,currentRound } from './booth'
 // ABOUTME: 跨页面 session 存储 + 窑藏 archive 持久化
 // ABOUTME: pottery → glaze → kiln 三个页面共用，开窑后写入 archive
@@ -53,7 +54,7 @@ export interface ArchiveResult {
 }
 
 const orderId = new URLSearchParams(location.search).get('order')
-const drafts=atBooth?sessionStorage:localStorage
+const drafts=atBooth?sessionStore:localStore
 const SESSION_KEY = atBooth?'yyx_booth_piece':orderId && orders.some(o=>o.pattern.id===orderId) && ledger().unlocked.includes(orderId)
   ? 'yyx_order_'+orderId : 'yyx_current_session'
 const ARCHIVE_KEY = 'yyx_archive'
@@ -119,7 +120,7 @@ export function addToArchive(
   // 超出上限删除最早的
   while (all.length > ARCHIVE_MAX) all.shift()
   try {
-    localStorage.setItem(ARCHIVE_KEY, JSON.stringify(all))
+    localStore.setItem(ARCHIVE_KEY, JSON.stringify(all))
   } catch (e) {
     console.warn('[archive] save failed:', e)
   }
@@ -128,7 +129,7 @@ export function addToArchive(
 
 export function loadArchive(): ArchiveEntry[] {
   try {
-    const raw = localStorage.getItem(ARCHIVE_KEY)
+    const raw = localStore.getItem(ARCHIVE_KEY)
     if (!raw) return []
     return JSON.parse(raw) as ArchiveEntry[]
   } catch {
@@ -139,7 +140,7 @@ export function loadArchive(): ArchiveEntry[] {
 export function deleteFromArchive(id: string): void {
   const all = loadArchive().filter(e => e.id !== id)
   try {
-    localStorage.setItem(ARCHIVE_KEY, JSON.stringify(all))
+    localStore.setItem(ARCHIVE_KEY, JSON.stringify(all))
   } catch {
     // ignore
   }

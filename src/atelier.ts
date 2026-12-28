@@ -1,9 +1,10 @@
+import { localStore } from './shared/storage'
 import refs from './data/folio-refs.json'
 import { paletteForStudy } from './data/folio-colors'
 import { enableGuide } from './shared/english'
 import { DYNASTY_CATEGORIES } from './data/glaze-patterns'
 import { mountSample } from './order-model'
-import { ledger, orders, sample, specs, unlock, type Order } from './orders'
+import { ledger, orders, sample, unlock, type Order } from './orders'
 
 const desk = document.querySelector('dialog')!
 const field = document.querySelector<HTMLInputElement>('[type=search]')
@@ -18,6 +19,7 @@ let selected:Order | undefined
 function render() {
   const book = ledger()
   const atlas = location.hash === '#book'
+  desk.classList.toggle('customer',!atlas)
 
   document.querySelector('#stats')!.textContent = `铜钱 ${book.coins} 已解锁 ${book.unlocked.length}/${orders.length} 已交付 ${Object.keys(book.best).length}`
   const available = (o: Order) => book.unlocked.includes(o.pattern.id)
@@ -30,7 +32,7 @@ function render() {
   rack.innerHTML = list.map(o=>`<button data-id="${o.pattern.id}" aria-pressed="${selected===o}">
     <img style="background:${ground(o.pattern.id)}" src="${o.pattern.thumb}" alt="" loading="lazy">
     <span>${atlas?o.pattern.name:o.title}<small>${o.pattern.dynasty} · ${atlas?o.pattern.id:o.pattern.name}</small></span>
-    <small>${!available(o)?'未解锁':book.best[o.pattern.id] ? book.best[o.pattern.id]+' 分':'可接单'}</small>
+    <small>${!available(o)?'未解锁':book.best[o.pattern.id] ? '已交付':'可接单'}</small>
     </button>`).join('') || '没有匹配的纹样'
   if (!selected) { detail.innerHTML=''; return }
   const current = selected
@@ -42,11 +44,11 @@ function render() {
     ${atlas?`<img class="plate" style="background:${ground(pattern.id)}" src="${pattern.image}" alt="${pattern.name}">`:sample(current)}
     ${atlas ? import.meta.env.MODE==='baidu' ? `<p class="text-sm text-amber-900">${ref.museum} · ${ref.name}<br><small>${ref.relation}参考 · 纹样为重新绘制</small></p>` : `<a class="block text-sm underline underline-offset-4 text-amber-900" href="${ref.url}" target="_blank" rel="noopener noreferrer">${ref.museum} · ${ref.name} ↗</a><small>${ref.relation}参考 · 纹样为重新绘制</small>` : ''}
     <p>${atlas ? description : '“'+wish+'”'}</p>
-    <div class="layer-specs">${specs(current)}</div>
+
     <div class="note">${atlas ? '关联委托 · '+title+' '+wish : `<img style="background:${ground(pattern.id)}" src="${pattern.thumb}" alt="${pattern.name}">${description}`}</div>
     <div class="flex items-center justify-between gap-3 flex-wrap">
-      <span>${current.starter?'入门 70% · 约 8 分钟':'进阶 80%'} · 最高 ${reward} 铜钱</span>
-      ${available(current)?`<a class="action" href="/wheel.html?order=${pattern.id}">${localStorage.getItem('yyx_order_'+pattern.id)?'继续制作':'接下委托'}</a>`:
+      <span>${current.starter?'入门':'进阶'} · 最高 ${reward} 铜钱</span>
+      ${available(current)?`<a class="action" href="/wheel.html?order=${pattern.id}">${localStore.getItem('yyx_order_'+pattern.id)?'继续制作':'接下委托'}</a>`:
       `<button class="action" ${cost>0?'disabled':''}>解锁 · ${price} 铜钱${cost>0?'（还差 '+cost+'）':''}</button>`}
     </div>`
   if (!atlas && desk.open) mountSample(detail,current)
@@ -59,7 +61,7 @@ rack.onclick = event => {
   selected = orders.find(o=>o.pattern.id===button.dataset.id)
   render()
   rack.querySelector<HTMLElement>('[aria-pressed=true]')?.focus({preventScroll:true})
-  if (matchMedia('(max-width:700px)').matches) detail.scrollIntoView({block:'start'})
+  if (desk.classList.contains('customer')) desk.scrollTop=0
 }
 function sync() {
   if (['#orders','#book'].includes(location.hash)) {

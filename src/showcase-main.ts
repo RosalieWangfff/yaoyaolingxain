@@ -201,10 +201,11 @@ class ShowcaseApp {
     if(w<=760 && h>w && this.pottery){
       const extent=new THREE.Box3().setFromObject(this.pottery).getSize(new THREE.Vector3())
       const span=Math.max(extent.x,extent.z)
-      const distance=Math.max(extent.y*2.2,span*1.28*h/w)/(2*Math.tan(Math.PI/8))+span*.35
+      const room = Math.max(180,(document.querySelector('#infoPanel')?.getBoundingClientRect().top || h*.70) - 64)
+      const distance=Math.max(extent.y*1.32*h/room,span*1.28*h/w)/(2*Math.tan(Math.PI/8))+span*.35
       this.controls.maxDistance=distance*1.6
       this.camera.position.set(0,this.controls.target.y+.11*distance,distance)
-      this.camera.setViewOffset(w,h,0,.085*h,w,h)
+      this.camera.setViewOffset(w,h,0,h*.5-64-room*.5,w,h)
       this.controls.update()
     }
     this.camera.updateProjectionMatrix()

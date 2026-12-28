@@ -16,3 +16,12 @@ assert.equal(target.layers.length,2)
 const piece={version:1,shape:target.shape.id,color:'clay1',profile:shapePresets[target.shape.id].profile}
 assert.ok(evaluate(target,piece).similarity<70)
 console.log('Booth checks passed: daily reset, shared ranks, top ten and starter difficulty')
+
+for (const [similarity,pass] of [[71,false],[72,true]] as const) {
+  // The two motifs supply 30 points. Shape supplies 39.05 or 39.6.
+  const bands=Object.fromEntries(target.layers.map(({band,pattern})=>[band.id,{patternId:pattern.id,opacity:1}]))
+  const profile=target.profile.map(r=>r+(100-similarity)/345)
+  const result=evaluate(target,{...piece,profile,bands},true)
+  assert.equal(result.score,Math.round(similarity*.55+30))
+  assert.equal(result.accepted,pass)
+}

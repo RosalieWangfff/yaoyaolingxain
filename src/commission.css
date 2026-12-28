@@ -33,7 +33,7 @@ body[data-stage=shape] #toolPanel {top:clamp(68px,10vh,92px);min-width:0;padding
 
 .shape-advance{position:fixed;z-index:352;bottom:3%;left:50%;transform:translateX(-50%);padding:9px 24px;color:#fff0cc;background:#84361f;border:1px solid #e5b66f;font:16px/1.4 "Noto Serif SC",SimSun,serif;box-shadow:0 5px 18px #210e085c}
 .shape-advance[hidden]{display:none}
-.on-order .nav-btn[data-href="/kiln.html"],.on-order #applyBtn,.booth-round :is(.nav-btn[data-href="/archive.html"],.atelier-stages li:last-child,.atelier-stages-title,#rightToolbar,.color-selector,#glazeBook,#toArchiveBtn,.category-tabs,.band-selector-card,#cancelBtn){display:none!important}
+.on-order .nav-btn[data-href$="kiln.html"],.on-order #applyBtn,.booth-round :is(.nav-btn[data-href$="archive.html"],.atelier-stages li:last-child,.atelier-stages-title,#rightToolbar,.color-selector,#glazeBook,#toArchiveBtn,.category-tabs,.band-selector-card,#cancelBtn){display:none!important}
 .booth-round #resetRound {color:#ffdf9c;background:transparent;border:0;border-left:1px solid #c6995655;padding:6px 12px;font:14px "Noto Serif SC",serif;cursor:pointer;pointer-events:auto}
 .booth-round #resetRound:hover{background:#773b28}
 .booth-round .commission .sign-score{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px 0;font-weight:bold;color:#873a1e}
@@ -48,3 +48,21 @@ body[data-stage=shape] #toolPanel {top:clamp(68px,10vh,92px);min-width:0;padding
 .on-order #orderChecklist small{display:block;color:#edc384;margin:6px 0 0}
 .on-order #orderChecklist button{cursor:pointer}
 .on-order .btn.ready-kiln{box-shadow:0 0 0 2px #ebc88e}
+
+/* The folded sample sits beside the vessel. A tap opens the same model. */
+.sample-card{position:fixed;z-index:620;left:16vw;top:28%;width:clamp(120px,12vw,195px);padding:6px;color:#59391e;background:linear-gradient(135deg,#fff7e6,#f2e2c3);border:3px double #b39769;box-shadow:0 6px 20px #21130738;text-align:center;font:15px/1.6 "Noto Serif SC",serif}
+body[data-stage=glaze] .sample-card{left:auto;right:22vw;top:16%}
+.sample-card .turntable :is(canvas,svg){width:100%;height:auto;aspect-ratio:1/1}
+.sample-card:not(.expanded) :is(.model-tools,a){display:none}
+.sample-card:not(.expanded) .turntable{pointer-events:none}
+.sample-toggle{cursor:pointer;color:#783e26;letter-spacing:.15em}
+.sample-card:not(.expanded) .sample-toggle{position:absolute;inset:0;width:100%;display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px}
+.sample-card:not(.expanded){padding-bottom:26px}
+.sample-card.expanded{width:min(300px,86vw);top:18%;padding:12px;max-height:calc(82dvh - var(--foot,12px));overflow:auto}
+.sample-card.expanded .sample-toggle,.sample-card.expanded a{display:inline-block;padding:8px 16px;margin-top:6px}
+.sample-card.expanded .sample-toggle{background:#84402a;color:#fff2d8}
+@media(max-width:760px) and (orientation:portrait){
+  html body .sample-card:not(.expanded){left:2vw;right:auto;top:calc(var(--head) + 132px);width:clamp(62px,20vw,100px);padding:2px 2px 20px;font-size:11px}
+  html body[data-stage=glaze] .sample-card:not(.expanded){top:calc(var(--head) + 48px)}
+  html body[data-stage] .sample-card.expanded{top:calc(var(--head) + 35px);left:50%;right:auto;transform:translateX(-50%);max-height:calc(100dvh - var(--head) - 40px - var(--foot))}
+}

@@ -32,7 +32,7 @@ export default defineConfig({
         .replace(/<input type="search"[^>]*>/,'')
         .replace(/<button [^>]*id="shareBtn"[^>]*>[^<]*<\/button>/,'')
         .replace('target="_blank"','target="_self"').replace('在新窗口打开榜单 ↗','查看榜单')
-        .replace('<html ', '<html data-page="'+page+'" ')
+        .replace('<html ', '<html data-baidu data-page="'+page+'" ')
         .replace('</head>','<style>'+readFileSync('src/baidu.css','utf8')+'</style></head>')
     },
     generateBundle(_,bundle){

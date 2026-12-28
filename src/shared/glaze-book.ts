@@ -1,3 +1,4 @@
+import { localStore } from './storage'
 import { recipes,glazeColors,outcome } from '../data/kiln-data'
 import { notes } from '../data/glaze-notes'
 import './glaze-book.css'
@@ -5,7 +6,7 @@ import './glaze-book.css'
 export function discovered(){
   const found=new Set<string>()
   try {
-    const entries:unknown=JSON.parse(localStorage.getItem('kiln_unlocked_patterns') ?? '[]')
+    const entries:unknown=JSON.parse(localStore.getItem('kiln_unlocked_patterns') ?? '[]')
     if(Array.isArray(entries)) for(const entry of entries as unknown[]){
       if(entry && typeof entry==='object' && 'name' in entry && typeof entry.name==='string') found.add(entry.name)
     }

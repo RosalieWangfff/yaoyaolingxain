@@ -1,3 +1,4 @@
+import { localStore, sessionStore } from './storage'
 export const boothHome='/booth.html'
 export const boothKey='yyx_booth_round'
 export const scoreKey='yyx_booth_today_v1'
@@ -8,11 +9,11 @@ export const atBooth=!!round
 export const exhibition=atBooth || (typeof window!=='undefined' && location.pathname.endsWith('booth.html'))
 
 export function currentRound(){
-  return atBooth && params.get('order')===boothOrder && sessionStorage.getItem(boothKey)===round
+  return atBooth && params.get('order')===boothOrder && sessionStore.getItem(boothKey)===round
 }
 export function resetRound(){
-  sessionStorage.removeItem(boothKey)
-  sessionStorage.removeItem('yyx_booth_piece')
+  sessionStore.removeItem(boothKey)
+  sessionStore.removeItem('yyx_booth_piece')
 }
 export function nextPlayer(){
   resetRound()
@@ -21,7 +22,8 @@ export function nextPlayer(){
 export function beginRound(){
   resetRound()
   const token=crypto.getRandomValues(new Uint32Array(4)).join('-')
-  sessionStorage.setItem(boothKey,token)
+  sessionStore.setItem(boothKey,token)
+  if(sessionStore.hasPending(boothKey)) return
   location.href='/wheel.html?order='+boothOrder+'&booth='+token
 }
 export interface Score {id:string; name:string; score:number; glaze:string; time:number}
@@ -35,7 +37,7 @@ export function rankScores(rows:Score[],today=day()){
 }
 export function readScores():Score[]{
   try{
-    const data:unknown=JSON.parse(localStorage.getItem(scoreKey) ?? '[]')
+    const data:unknown=JSON.parse(localStore.getItem(scoreKey) ?? '[]')
     if(!Array.isArray(data)) return []
     return (data as unknown[]).filter((r):r is Score=>!!r && typeof r==='object' &&
       'id' in r && typeof r.id==='string' && 'name' in r && typeof r.name==='string' &&
@@ -48,6 +50,7 @@ export function submitScore(name:string,score:number,glaze:string){
   const previous=readScores()
   const row={id:round,name:name.trim().slice(0,12)||'无名匠人',score,glaze,time:Date.now()}
   const ranked=rankScores([...previous.filter(r=>r.id!==round),row])
-  localStorage.setItem(scoreKey,JSON.stringify(ranked.slice(0,100)))
+  localStore.setItem(scoreKey,JSON.stringify(ranked.slice(0,100)))
+  if(localStore.hasPending(scoreKey)) throw new Error('Score storage unavailable')
   return ranked.find(r=>r.id===round)?.rank
 }

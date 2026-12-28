@@ -1,3 +1,4 @@
+import { localStore } from './shared/storage'
 import { resolvePattern } from './data/glaze-patterns'
 import { kilnStory } from './shared/kiln-story'
 import { atBooth } from './shared/booth'
@@ -427,8 +428,8 @@ class KilnApp {
     if(!this.kilnSession) return
     const {profile,heightOffsets,shape,color:clay,glazeBaseId,bands}=this.kilnSession
     const entry=addToArchive({profile,heightOffsets,shape,color:clay,glazeBaseId,bands:bands ?? {},result})
-    const saved=loadArchive().some(work=>work.id===entry.id)
-    document.querySelector('#saveStatus')!.textContent=saved?'已收入本机窑藏':'本机空间不足，请先保存成品图'
+    const saved=!localStore.hasPending('yyx_archive') && loadArchive().some(work=>work.id===entry.id)
+    document.querySelector('#saveStatus')!.textContent=saved?'已收入本机窑藏':'本机存储受限，作品暂未保存'
     if(activeOrder) showDelivery(this.kilnSession,result)
     else if(saved) clearSession()
   }
@@ -446,7 +447,7 @@ class KilnApp {
     }> = []
 
     try {
-      const raw = localStorage.getItem(STORAGE_KEY)
+      const raw = localStore.getItem(STORAGE_KEY)
       if (raw) unlocked = JSON.parse(raw)
     } catch { /* ignore */ }
 
@@ -476,7 +477,7 @@ class KilnApp {
     if (unlocked.length > 50) unlocked = unlocked.slice(-50)
 
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(unlocked))
+      localStore.setItem(STORAGE_KEY, JSON.stringify(unlocked))
     } catch { /* ignore */ }
   }
 

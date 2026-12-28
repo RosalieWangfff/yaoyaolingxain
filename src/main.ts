@@ -1,3 +1,4 @@
+import { localStore } from './shared/storage'
 import { atBooth } from './shared/booth'
 import { lightStudio, wetClay } from './shared/finishes'
 import { vesselGeometry } from './shared/vessel'
@@ -51,9 +52,6 @@ class PotteryApp {
   private sculptStrength: number = 0.02  // 力度（0.005-0.08）
   // 命中位置高亮环（3D Torus 跟随鼠标悬停点）
   private highlightRing!: THREE.Mesh
-  private readonly guide = document.createElement('div')
-  private readonly marker = new THREE.Vector3()
-  private readonly guideInfo = document.querySelector<HTMLOutputElement>('.shape-guide')
   private hoverHitPoint = new THREE.Vector3()
   private hoverHitNormal = new THREE.Vector3()
 
@@ -73,7 +71,7 @@ class PotteryApp {
       this.setupControls()
       this.bindEvents()
       this.animate()
-    }, activeOrder?100:1500)
+    }, 100)
   }
 
   private renderLoading() {
@@ -304,13 +302,18 @@ class PotteryApp {
     this.updateControlsTarget((totalHeight+(this.heightOffsets.at(-1) ?? 0)) * scale)
 
     this.persistSession()
-    document.dispatchEvent(new Event('wheel-profile'))
   }
 
   private frameWheel() {
-    const aspect = window.innerWidth / window.innerHeight
-    const half = Math.max(2,1.7/aspect)
-    Object.assign(this.camera,{left:-half*aspect,right:half*aspect,top:half,bottom:-half})
+    const h = window.innerHeight
+    const aspect = window.innerWidth / h
+    const portrait = window.innerWidth <= 760 && aspect < 1
+    const top = portrait ? (document.querySelector('#toolPanel')?.getBoundingClientRect().bottom || 130) + 12 : 0
+    const controls = document.querySelector('.left-toolbar [data-tool=undo]')
+    const bottom = portrait ? (controls?.getBoundingClientRect().top || h - 170) - 12 : h
+    const half = Math.max(2,(portrait && !atBooth ? 1.94 : 1.7)/aspect,portrait ? 1.48*h/Math.max(140,bottom-top) : 0)
+    const offset = portrait ? half*((top+bottom)/h-1) - .22 : 0
+    Object.assign(this.camera,{left:-half*aspect,right:half*aspect,top:half+offset,bottom:-half+offset})
     this.camera.updateProjectionMatrix()
   }
 
@@ -585,7 +588,7 @@ class PotteryApp {
     this.controls.enabled = mode === 'rotate'
     this.updateModeUI()
     const hints={rotate:'拖动旋转 · F 正视',sculpt:'向内拖收窄，向外拖扩张 · 拖空白处旋转',lift:'拖动抬高局部',press:'拖动压低局部',smooth:'在凹凸处拖动，柔化轮廓',cut:'上下拖动金线，松手切去上段 · Esc 取消'}
-    this.showFeedback(hints[mode])
+    if(window.innerWidth>760 || mode==='cut') this.showFeedback(hints[mode])
 
   }
 
@@ -671,34 +674,14 @@ class PotteryApp {
 
     this.setupToolbarEvents()
     this.renderUI()
+    this.frameWheel()
     this.bindToolSettings()
+    this.bindClayPalette()
+    document.querySelectorAll<HTMLElement>('.shape-card').forEach(c=>c.classList.toggle('active',c.dataset.shape===this.currentShape))
     if(activeOrder) {
       this.setMode('sculpt')
       this.container.querySelectorAll<HTMLAnchorElement>('.nav-btn').forEach(a=>a.href=stageUrl(a.dataset.href ?? '/'))
     }
-    if (this.guideInfo) {
-      this.guide.className = 'adjust-point'
-      this.guide.textContent = '从这里横拖'
-      document.body.append(this.guide)
-    }
-  }
-
-  private showAdjustPoint() {
-    const index = this.guideInfo?.dataset.index
-    if (!index || this.isDragging) {
-      this.guide.hidden = true
-      return
-    }
-    const i = Number(index)
-    const h = shapePresets[this.currentShape].height*i/16 + (this.heightOffsets[i] ?? 0)
-    const angle = this.controls.getAzimuthalAngle()
-    const radius = this.potteryProfile[i]*.7
-    this.marker.set(radius*Math.sin(angle),this.pottery.position.y+h*.7,radius*Math.cos(angle)).project(this.camera)
-    const offset=radius*.55*this.camera.zoom/(this.camera.right-this.camera.left)
-    this.guide.style.left = ((this.marker.x+1)*50+offset*100)+'%'
-    this.guide.textContent=this.guideInfo?.dataset.direction ?? '从这里横拖'
-    this.guide.style.top = (1-this.marker.y)*50+'%'
-    this.guide.hidden = false
   }
 
   private beginStroke(e:PointerEvent){
@@ -784,8 +767,40 @@ class PotteryApp {
 
   // ========== UI 事件绑定 ==========
 
+  private bindClayPalette() {
+    const group=document.querySelector<HTMLElement>('.color-selector')!
+    const toggle=group.querySelector<HTMLButtonElement>('#clayToggle')!
+    const open=(value:boolean)=>{
+      toggle.setAttribute('aria-expanded',String(value))
+      group.classList.toggle('choosing',value)
+    }
+    const sync=()=>{
+      for(const option of group.querySelectorAll<HTMLButtonElement>('.color-btn')){
+        const selected=option.dataset.color===this.currentColor
+        option.classList.toggle('active',selected)
+        option.setAttribute('aria-pressed',String(selected))
+        if(selected) toggle.style.setProperty('--clay',option.style.backgroundColor)
+      }
+    }
+    sync()
+    toggle.onclick=()=>open(!group.classList.contains('choosing'))
+    document.addEventListener('pointerdown',event=>{
+      if(event.target instanceof Node && !group.contains(event.target)) open(false)
+    })
+    document.addEventListener('click',event=>{
+      if(event.target instanceof Element && event.target.closest('.color-btn')){
+        open(false)
+        requestAnimationFrame(sync)
+      }
+    })
+    group.addEventListener('keydown',event=>{
+      if(event.key==='Escape'){open(false);toggle.focus()}
+    })
+  }
+
   private bindToolSettings() {
     const dialog = document.querySelector<HTMLDialogElement>('#toolSettings')!
+    dialog.querySelector('#mobileFront')!.addEventListener('click',()=>{this.frontView();dialog.close()})
     document.querySelector('#sculptSettings')!.addEventListener('click',()=>dialog.showModal())
     this.container.querySelectorAll<HTMLButtonElement>('.mode-btn').forEach((button,i)=>{
       const key = String(i+1)
@@ -797,8 +812,8 @@ class PotteryApp {
     const sliders=dialog.querySelectorAll<HTMLInputElement>('input[type=range]')
     for (const slider of sliders) {
       const key='yyx_'+slider.id
-      slider.value=atBooth?slider.defaultValue:localStorage.getItem(key) ?? slider.defaultValue
-      if(!atBooth) slider.addEventListener('input',()=>localStorage.setItem(key,slider.value))
+      slider.value=atBooth?slider.defaultValue:localStore.getItem(key) ?? slider.defaultValue
+      if(!atBooth) slider.addEventListener('input',()=>localStore.setItem(key,slider.value))
       slider.dispatchEvent(new Event('input',{bubbles:true}))
     }
     dialog.querySelector('#resetSettings')!.addEventListener('click',()=>{
@@ -1070,7 +1085,8 @@ class PotteryApp {
       <!-- 陶艺颜色选择 -->
       <div class="color-selector">
         <span class="color-label">泥料</span>
-        <div class="color-options">
+        <button type="button" id="clayToggle" aria-controls="clayMenu" aria-expanded="false">泥色</button>
+        <div class="color-options" id="clayMenu">
           <button class="color-btn active" data-color="clay1" style="background: #885342" title="陶艺粘土"></button>
           <button class="color-btn" data-color="clay2" style="background: #965A3E" title="混合辣味"></button>
           <button class="color-btn" data-color="clay3" style="background: #81613C" title="椰子色"></button>
@@ -1131,6 +1147,13 @@ class PotteryApp {
             <span class="param-value" id="strengthValue">0.020</span>
           </div>
         </div>
+          <section class="touch-guide">
+            <div><strong>触屏手势</strong><button type="button" id="mobileFront">回到正视</button></div>
+            <p>旋转&emsp;滑动空白处，双指缩放。</p>
+            <p>捏塑&emsp;按住坯身，向内收、向外扩。</p>
+            <p>提口&emsp;选中后向上滑，抬高局部。</p>
+            <p>按压&emsp;选中后向下滑，压低局部。</p>
+          </section>
           <div class="keyboard-help">1–6 切换工具  右键旋转  F 正视  R 重置坯体  Ctrl + Z 撤销</div>
           <footer class="flex items-center justify-between"><button id="resetSettings" type="button">恢复默认</button><button class="done">完成</button></footer>
         </form>
@@ -1197,7 +1220,6 @@ class PotteryApp {
 
 
     this.controls.update()
-    if (this.guideInfo) this.showAdjustPoint()
     this.renderer.render(this.scene, this.camera)
   }
 }

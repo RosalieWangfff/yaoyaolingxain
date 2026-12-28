@@ -1,3 +1,4 @@
+import { localStore } from './storage'
 // Optional English controls for the desktop walkthrough. Retain Chinese motif titles.
 const labels:Record<string,string>={
   顾客委托:'Commissions',自由创作:'Free studio',纹样图鉴:'Motifs',我的窑藏:'Collection',展位体验:'Booth',
@@ -35,13 +36,13 @@ function translate(node:Node){
 }
 export function enableGuide(home=false){
   if(import.meta.env.MODE==='baidu') return
-  const english=localStorage.getItem('yyx_language')==='en'
+  const english=localStore.getItem('yyx_language')==='en'
   if(home){
     const button=document.createElement('button')
-    button.className='fixed right-8 top-7 border border-amber-100/40 bg-black/50 px-4 py-2 text-sm tracking-wide text-amber-50'
+    button.className='english-controls fixed right-8 top-7 border border-amber-100/40 bg-black/50 px-4 py-2 text-sm tracking-wide text-amber-50'
     button.textContent=english?'中文':'English controls'
     button.onclick=()=>{
-      localStorage.setItem('yyx_language',english?'zh':'en')
+      localStore.setItem('yyx_language',english?'zh':'en')
       location.reload()
     }
     document.body.append(button)

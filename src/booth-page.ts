@@ -1,5 +1,5 @@
 import { beginRound,boothOrder,day,rankScores,readScores,resetRound,scoreKey } from './shared/booth'
-import { orders,sample,specs } from './orders'
+import { orders,sample } from './orders'
 import { mountSample } from './order-model'
 
 const boardOnly=new URLSearchParams(location.search).get('board')==='1'
@@ -16,7 +16,6 @@ if(boardOnly){
   const host=document.querySelector<HTMLElement>('#reference')!
   host.innerHTML=sample(order)
   mountSample(host,order)
-  document.querySelector('#layers')!.innerHTML=specs(order)
   document.querySelector('#start')!.addEventListener('click',beginRound)
 }
 

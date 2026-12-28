@@ -1,7 +1,8 @@
+import { localStore } from './shared/storage'
 import { bindBook } from './shared/glaze-book'
 import { renderPreviews } from './shared/archive-previews'
 // ABOUTME: "我的窑藏"页面入口
-// ABOUTME: 从 localStorage 读取 archive，渲染卡片网格 + 详情弹窗
+// ABOUTME: 从 localStore 读取 archive，渲染卡片网格 + 详情弹窗
 
 import { loadArchive } from './shared/session-store'
 import { rarityLabels } from './data/kiln-data'
@@ -84,7 +85,7 @@ function setupHeaderActions(): void {
   clearBtn.addEventListener('click', () => {
     if (confirm('确定清空所有窑藏吗？此操作不可撤销。')) {
       try {
-        localStorage.removeItem('yyx_archive')
+        localStore.removeItem('yyx_archive')
       } catch {
         // ignore
       }

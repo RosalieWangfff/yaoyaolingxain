@@ -5,7 +5,7 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { stories } from './data/commissions'
 import { activeOrder } from './commission-ui'
-import { ledger, evaluate } from './orders'
+import { ledger } from './orders'
 import { PATTERNS, type PatternData } from './data/glaze-patterns'
 import { bandConfigs } from './data/band-configs'
 import { getPerfTier } from './shared/mobile-detect'
@@ -452,7 +452,7 @@ class GlazeApp {
       item.addEventListener('click', () => {
         const bandId = (item as HTMLElement).dataset.band || ''
         this.selectedBand = bandId
-        if (activeOrder) {
+        if (atBooth && activeOrder) {
           document.querySelectorAll<HTMLElement>('.category-tab').forEach(tab=>tab.classList.toggle('active',tab.dataset.category==='all'))
           this.renderPatternList('all')
           this.refreshChecklist()
@@ -547,14 +547,14 @@ class GlazeApp {
   private renderBaseGrid(): void {
     const grid = document.getElementById('baseGrid')
     if (!grid) return
-    const target=activeOrder?.layers.find(layer=>layer.band.id===this.selectedBand)?.glaze.id
+    const target=atBooth && activeOrder?.layers.find(layer=>layer.band.id===this.selectedBand)?.glaze.id
     const choices=[...GLAZE_BASES]
     if(target) choices.sort((a,b)=>Number(b.id===target)-Number(a.id===target))
     grid.scrollTop=0
     grid.innerHTML = (atBooth?choices.slice(0,6):choices).map(base => `
-      <div class="base-card ${base.id===target?'recommended':''} ${base.id === this.currentBaseId ? 'active' : ''}" data-base-id="${base.id}" title="${base.desc ?? ''}">
+      <div class="base-card ${base.id === this.currentBaseId ? 'active' : ''}" data-base-id="${base.id}" title="${base.desc ?? ''}">
         <div class="base-swatch" style="background: #${Number(base.color).toString(16).padStart(6,'0')};"></div>
-        <div class="base-name">${base.id===target?'◆ ':''}${base.name}</div>
+        <div class="base-name">${base.name}</div>
       </div>
     `).join('')
 
@@ -563,12 +563,6 @@ class GlazeApp {
         const id = card.getAttribute('data-base-id')
         if(id){
           this.applyBase(id)
-          if(activeOrder){
-            const next=activeOrder.layers.find(l=>this.bandStates.get(l.band.id)?.pattern?.id!==l.pattern.id)
-            if(next && next.band.id!==this.selectedBand && this.bandStates.get(this.selectedBand)?.pattern){
-              document.querySelector<HTMLButtonElement>('[data-requirement="'+next.band.id+'"]')?.click()
-            }
-          }
         }
       })
     })
@@ -673,14 +667,14 @@ class GlazeApp {
 
     const unlocked = ledger().unlocked
     const filtered = PATTERNS.filter(p => unlocked.includes(p.id) && (category === 'all' || p.category === category))
-    const requested = activeOrder ? activeOrder.layers.find(layer=>layer.band.id===this.selectedBand)?.pattern.id : undefined
+    const requested = atBooth && activeOrder ? activeOrder.layers.find(layer=>layer.band.id===this.selectedBand)?.pattern.id : undefined
     if (requested) filtered.sort((a,b)=>Number(b.id===requested)-Number(a.id===requested))
 
     list.scrollTop=0
     list.innerHTML = (atBooth?filtered.slice(0,6):filtered).map(pattern => `
       <div class="pattern-item" data-id="${pattern.id}">
         <div class="pattern-preview" style="background-image: url('${pattern.thumb}'); background-size: contain; background-repeat: no-repeat; background-position: center;"></div>
-        <div class="pattern-name">${pattern.id===requested?'◆ ':''}${pattern.name}</div>
+        <div class="pattern-name">${pattern.name}</div>
       </div>
     `).join('')
 
@@ -691,7 +685,6 @@ class GlazeApp {
         const pattern = PATTERNS.find(p => p.id === id)
         if (pattern) {
           this.applyPatternToBand(this.selectedBand, pattern)
-          if(requested) this.switchLayer('base')
         }
       })
     })
@@ -700,33 +693,16 @@ class GlazeApp {
   private refreshChecklist() {
     const box = document.getElementById('orderChecklist')
     if (!box) return
-    if (!activeOrder) {
+    if (!atBooth || !activeOrder) {
       box.innerHTML = '<a href="/#book">已解锁 '+ledger().unlocked.length+' / '+PATTERNS.length+' · 查看纹样图鉴</a>'
       return
     }
-    const piece = loadSession()
-    if (!piece) return
-    const {checks,similarity}=evaluate(activeOrder,piece)
-    box.innerHTML = '<strong>委托用料 · 器型 '+similarity+'%</strong>'
-    const done=checks.every(c=>c.motif && c.color)
-    const link=document.querySelector<HTMLAnchorElement>('.page-footer a.btn')
-    if(link){
-      link.textContent=done?'纹样齐备 · 去开窑 →':'去开窑'
-      link.classList.toggle('ready-kiln',done)
-    }
-    const guide=document.createElement('small')
-    guide.textContent=done?'已完成全部装饰，可开窑':this.currentLayer==='base'?'选 ◆ 底图配色，再做下一层':'点选下方装饰层，再选左侧 ◆ 纹样'
-    box.append(guide)
-    for (const item of checks) {
+    box.replaceChildren()
+    for (const {band} of activeOrder.layers) {
       const button = document.createElement('button')
-      button.classList.toggle('current',this.selectedBand===item.band.id)
-      button.dataset.requirement=item.band.id
-      button.innerHTML='<img src="'+item.pattern.thumb+'" alt=""><span>'+item.band.name+' · '+item.pattern.name+
-        (item.motif?' ✓':'')+'<br>'+item.glaze.name+(item.color?' ✓':'')+'</span>'
-      button.onclick=()=>{
-        document.querySelector<HTMLElement>('.band-item[data-band="'+item.band.id+'"]')?.click()
-        this.switchLayer(item.motif ? 'base':'pattern')
-      }
+      button.classList.toggle('current',this.selectedBand===band.id)
+      button.textContent=band.name
+      button.onclick=()=>document.querySelector<HTMLElement>('[data-band="'+band.id+'"]')?.click()
       box.append(button)
     }
   }
