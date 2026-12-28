@@ -12,7 +12,7 @@ const labels:Record<string,string>={
   装饰层:'Band',釉色与纹样:'Decoration','先选装饰层，再选纹样与底图釉色':'Pick a band, then a motif and glaze',
   口沿:'Rim',颈部:'Neck',肩部:'Shoulder',腹部:'Body',下腹:'Lower',底足:'Foot',底图:'Glaze',纹样:'Motif',
   素胎:'Clay',白釉:'White',青釉:'Celadon',青白釉:'Qingbai',天蓝釉:'Sky blue',米白釉:'Ivory',钧紫釉:'Jun violet',
-  清除全部:'Clear',应用纹样:'Apply',纹样调节:'Settings',透明度:'Opacity',纹样信息:'Motif notes',清除该层:'Clear band',
+  清除全部:'Clear',应用纹样:'Apply',纹样信息:'Motif notes',清除该层:'Clear band',
   入窑候火:'Firing',窑炉:'Kiln type',电窑:'Electric',气窑:'Gas',柴窑:'Wood',窑内气氛:'Atmosphere',氧化烧:'Oxidation',还原烧:'Reduction',
   高温保温:'Peak hold',短时:'Short',常规:'Regular',延长:'Long',冷却方式:'Cooling',自然冷却:'Natural',缓冷:'Slow',
   '火痕沿肩腹渐变，可调气氛。':'Soft flame shading and adjustable atmosphere.',

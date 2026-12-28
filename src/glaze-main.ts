@@ -1,3 +1,4 @@
+import { bindGlazeTouch } from './glaze-touch'
 import { atBooth } from './shared/booth'
 import { lightStudio, porcelain } from './shared/finishes'
 import { bandGeometry,vesselGeometry } from './shared/vessel'
@@ -36,7 +37,6 @@ class GlazeApp {
   private heightOffsets: number[] = []
   private selectedBand: string = activeOrder?.band.id ?? 'belly'
   private bandStates: Map<string, BandState> = new Map()
-  private patternOpacity = 0.7
   private readonly page = { pattern:0, base:0 }
   private readonly portrait = matchMedia('(max-width:760px) and (orientation:portrait)')
   private currentCategory = 'all'
@@ -58,10 +58,22 @@ class GlazeApp {
     this.setupControls()
     this.createPottery()
     this.setupEvents()
+    bindGlazeTouch(this.portrait,this.pottery,this.camera,this.renderer.domElement,(band,choice)=>{
+      const state=this.bandStates.get(band)
+      if(!state)return
+      this.selectedBand=band
+      this.currentBaseId=state.baseId
+      if(choice?.kind==='pattern'){
+        const pattern=PATTERNS.find(p=>p.id===choice.id)
+        if(pattern)this.applyPatternToBand(band,pattern)
+      } else if(choice) this.applyBase(choice.id)
+      this.updateBandSelector()
+      this.updatePatternInfo()
+      this.updatePalette(!choice)
+    })
     this.renderBandSelector()
     this.updatePatternInfo()
     this.currentBaseId = this.bandStates.get(this.selectedBand)?.baseId ?? 'raw'
-    this.updateOpacityForBand()
     this.renderBaseGrid()
     this.renderPatternList()
     this.refreshChecklist()
@@ -165,7 +177,7 @@ class GlazeApp {
         patternName: state.pattern?.name || '',
         patternColor: state.pattern?.dynasty || '',
         patternOrigin: state.pattern?.dynasty || '',
-        opacity: state.patternMaterial?.opacity ?? this.patternOpacity,
+        opacity: state.patternMaterial?.opacity ?? 0.7,
         baseId: state.baseId,
         patternImage: state.pattern?.image,
       }
@@ -325,13 +337,12 @@ class GlazeApp {
       if (!applied.patternId) continue
       const pattern = PATTERNS.find(p => p.id === applied.patternId && ledger().unlocked.includes(p.id))
       if (!pattern) continue
-      this.patternOpacity = applied.opacity
-      this.applyPatternToBand(bandId, pattern)
+      this.applyPatternToBand(bandId, pattern, applied.opacity)
     }
   }
 
   /** 为指定层级应用纹样（仅影响纹样层，底图层独立） */
-  private applyPatternToBand(bandId: string, pattern: BandState['pattern']) {
+  private applyPatternToBand(bandId: string, pattern: BandState['pattern'], opacity = 0.7) {
     const state = this.bandStates.get(bandId)
     if (!state || !state.patternMesh) return
 
@@ -363,7 +374,7 @@ class GlazeApp {
 
     const cached = imageUrl ? this.textureCache.get(imageUrl) : undefined
     const material = new THREE.MeshPhysicalMaterial({
-      map: cached ?? null, roughness: .75, transparent:true, opacity:this.patternOpacity,
+      map: cached ?? null, roughness: .75, transparent:true, opacity,
       depthWrite:false, side:THREE.FrontSide,
     })
     state.patternMaterial = material
@@ -462,7 +473,6 @@ class GlazeApp {
         }
         this.renderBandSelector()
         this.updatePatternInfo()
-        this.updateOpacityForBand()
         // 同步底图颜色选择器到该 band 的底图
         const bs = this.bandStates.get(bandId)
         if (bs?.baseId) {
@@ -517,35 +527,6 @@ class GlazeApp {
     })
   }
 
-  /** 根据当前选中层更新透明度滑块 */
-  private updateOpacityForBand() {
-    const state = this.bandStates.get(this.selectedBand)
-    const slider = document.getElementById('opacitySlider') as HTMLInputElement
-    const valueEl = document.getElementById('opacityValue')
-
-    if (state?.pattern && state.patternMaterial) {
-      this.patternOpacity = state.patternMaterial.opacity
-      const opacityPercent = Math.round(state.patternMaterial.opacity * 100)
-      if (slider) slider.value = String(opacityPercent)
-      if (valueEl) valueEl.textContent = opacityPercent + '%'
-    } else {
-      this.patternOpacity = .7
-      if (slider) slider.value = '70'
-      if (valueEl) valueEl.textContent = '70%'
-    }
-  }
-
-  /** 设置当前选中层的纹样透明度 */
-  private setOpacity(opacity: number) {
-    this.patternOpacity = opacity / 100
-    const state = this.bandStates.get(this.selectedBand)
-    if (state?.patternMaterial) {
-      state.patternMaterial.opacity = this.patternOpacity
-      state.patternMaterial.needsUpdate = true
-      this.persistBandsToSession()
-    }
-  }
-
   /** 渲染底釉色板 */
   private renderBaseGrid(): void {
     const grid = document.getElementById('baseGrid')
@@ -563,6 +544,7 @@ class GlazeApp {
 
     grid.querySelectorAll('.base-card').forEach(card => {
       card.addEventListener('click', () => {
+        if(this.portrait.matches)return
         const id = card.getAttribute('data-base-id')
         if(id){
           this.applyBase(id)
@@ -688,6 +670,7 @@ class GlazeApp {
     if (!filtered.length) list.innerHTML = '<a href="/#book" style="grid-column:1/-1;color:#ffe2a5">尚未解锁此时期纹样 · 去图鉴</a>'
     list.querySelectorAll('.pattern-item').forEach(item => {
       item.addEventListener('click', () => {
+        if(this.portrait.matches)return
         const id = item.getAttribute('data-id')
         const pattern = PATTERNS.find(p => p.id === id)
         if (pattern) {
@@ -721,7 +704,9 @@ class GlazeApp {
     const layer = this.currentLayer
     const pager = document.querySelector<HTMLElement>('#palettePager')!
     document.querySelector<HTMLSelectElement>('#mobileEra')!.hidden = layer === 'base' || atBooth
-    const size = atBooth ? 6 : 8
+    const size = atBooth || window.innerHeight<720 ? 6 : 8
+    const band=bandConfigs.find(b=>b.id===this.selectedBand)
+    document.querySelector('#clearBand')!.textContent='清'+(band?.name ?? '本层')+'纹样'
     const motif = this.bandStates.get(this.selectedBand)?.pattern?.id
     for (const kind of ['base','pattern'] as const) {
       const entries = Array.from(document.querySelectorAll<HTMLElement>(
@@ -792,17 +777,6 @@ class GlazeApp {
       })
     }
 
-    // 透明度滑块
-    const opacitySlider = document.getElementById('opacitySlider')
-    const opacityValue = document.getElementById('opacityValue')
-    if (opacitySlider && opacityValue) {
-      opacitySlider.addEventListener('input', () => {
-        const value = parseInt((opacitySlider as HTMLInputElement).value)
-        opacityValue.textContent = value + '%'
-        this.setOpacity(value)
-      })
-    }
-
     // 底部按钮
     const cancelBtn = document.getElementById('cancelBtn')
     const applyBtn = document.getElementById('applyBtn')
@@ -832,7 +806,7 @@ class GlazeApp {
     }
 
     // 窗口调整
-    window.addEventListener('resize', () => this.onResize())
+    window.addEventListener('resize', () => {this.onResize();this.updatePalette()})
     this.onResize()
   }
 
@@ -846,9 +820,9 @@ class GlazeApp {
       if(width<=760 && window.innerHeight>window.innerWidth){
         const extent=new THREE.Box3().setFromObject(this.pottery).getSize(new THREE.Vector3())
         const span=Math.max(extent.x,extent.z)
-        const usableWidth=Math.max(width*.45,width-(activeOrder ? 136 : 102))
-        const view=Math.max(extent.y*1.12,span*height/usableWidth,span*.72)
-        const distance=view/(2*Math.tan(Math.PI/8))+span*.28
+        const usableWidth=width*.92
+        const view=Math.max(extent.y*1.19,span*height/usableWidth,span*.72)
+        const distance=view/(2*Math.tan(Math.PI/8))+span*.19
         this.camera.position.set(0,this.controls.target.y+distance*.13,distance)
         this.controls.minDistance=distance*.6
         this.controls.maxDistance=distance*2
