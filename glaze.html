@@ -754,7 +754,7 @@
       animation: fadeIn 0.5s ease 0.1s both;
     }
   </style>
-  <script type="module" crossorigin src="./assets/glaze-B8SftshY.js"></script>
+  <script type="module" crossorigin src="./assets/glaze-DxBKkTwW.js"></script>
   <link rel="modulepreload" crossorigin href="./assets/OrbitControls-6ZGZjoAI.js">
   <link rel="modulepreload" crossorigin href="./assets/finishes-BqJn0qr6.js">
   <link rel="modulepreload" crossorigin href="./assets/order-model-DEJ5-l4L.js">
@@ -808,8 +808,6 @@ html[data-page=booth]{overflow:hidden}
 html[data-page=booth] #brief{padding:16px}
 html[data-page=booth] #brief .turntable canvas{height:clamp(120px,22dvh,202px)}
 html button,html a{touch-action:manipulation}
-html[data-page=glaze] .category-tabs button{min-height:32px}
-html[data-page=glaze] .band-item{min-height:36px}
 html[data-page=kiln] #firing{bottom:var(--foot);box-shadow:0 90px #170e0b}
 html[data-page=kiln] .hearth{height:55%;width:100%}
 html[data-page=kiln] #firing .kiln-desk,html[data-page=kiln] body[data-stage=kiln] .commission.receipt{inset:auto 3% var(--foot);width:94%;transform:none;max-height:calc((100dvh - var(--foot)) * .51);overflow-y:auto}
@@ -843,40 +841,6 @@ html body #shapePanel .shape-icon{margin:0;height:22px;display:flex;align-items:
 html body .color-selector{position:fixed;inset:auto auto var(--foot) 25vw;height:46px;width:29vw;padding:0;transform:none;justify-content:center;overflow:visible;z-index:710;border-radius:9px}
 html body .color-options{display:none}
 html body .color-btn{width:34px;height:34px;margin:auto}
-html[data-page=glaze] .page-header{background:transparent;top:var(--head);height:36px;padding:0 12px}
-html[data-page=glaze] .page-title{font-size:19px}
-html[data-page=glaze] .page-content{inset:calc(var(--head) + 38px) 0 calc(var(--foot) + 52px);display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto clamp(225px,calc((100dvh - var(--foot)) * .37),296px);gap:6px}
-html[data-page=glaze] .pottery-preview{grid-row:1;min-height:0;height:100%;width:100%;padding:0;overflow:hidden}
-html #pottery-canvas{width:100%;height:100%;display:block}
-html[data-page=glaze] :is(.preview-hint,.panel-header,.band-selector-title,.band-indicator,.control-title,.current-band-status,.pattern-info-card,#applyBtn){display:none!important}
-html[data-page=glaze] .left-panel{grid-row:3;min-height:0;flex-direction:column;gap:5px;width:100%;padding:0 10px}
-html .shape-advance{display:none}html .band-selector-card,html .pattern-library-card{width:100%;padding:5px;min-height:0;border-radius:10px}
-html .band-selector-card{height:43px;flex:none}
-html #bandSelector{display:grid;grid-template-columns:repeat(6,1fr);gap:1px;flex:none}
-html #bandSelector .band-item{padding:3px 0;height:32px;justify-content:center;border:0;gap:0}
-html #bandSelector .band-name{font-size:13px}
-html #bandSelector .selected{background:#8b4328;border-radius:4px}
-html .pattern-library-card .layer-tabs{height:34px;margin:0 0 4px;padding:0;flex:none}
-html .layer-tab{padding:3px 0;font-size:14px}
-html #patternPanel .category-tabs{display:flex;flex-wrap:nowrap;flex:none;overflow-x:auto;white-space:nowrap;gap:4px;padding:0;margin:0 0 3px}
-html .category-tab{flex-shrink:0;padding:4px 10px}
-html #patternList,html #baseGrid{grid-template-columns:repeat(4,minmax(0,1fr));padding:0 2px;gap:4px}
-html .left-panel,html .pattern-library-card,html #baseGrid .base-card,html .category-tabs{min-width:0}html #baseGrid .base-swatch{width:31px;height:31px;margin:0}html #baseGrid .base-name{font-size:11px}html #patternList .pattern-item,html #baseGrid .base-card{padding:2px 0;gap:1px;min-height:0}
-html #patternList .pattern-preview{height:29px;width:94%;margin:auto;border-radius:3px}
-html #patternList .pattern-name{font-size:11px;line-height:15px;margin:0}
-html[data-page=glaze] .page-footer{height:45px;bottom:var(--foot);display:flex;padding:0 10px;gap:9px}
-html[data-page=glaze] .page-footer .btn{justify-content:center;text-align:center;padding:10px 0;flex:1;font-size:14px;white-space:nowrap}
-html[data-page=glaze] .control-panel{grid-row:2;display:flex;flex-direction:row;width:auto;padding:0;margin:0 10px;min-height:0;height:38px;gap:4px}
-html .control-panel .control-card,html #orderChecklist{padding:3px 6px;min-width:0;border-radius:7px;flex:1;margin:0;overflow:auto}
-html #orderChecklist{font-size:11px;display:flex;align-items:center;justify-content:center}
-html .control-panel .opacity-control{display:flex;margin:0;gap:4px;align-items:center;height:100%}
-html .opacity-header{font-size:12px;margin:0;white-space:nowrap;gap:4px}
-html .opacity-header span{font-size:11px}
-html #opacitySlider{min-width:0;flex:1;margin:0}
-html[data-page=glaze] .booth-round .page-content{grid-template-rows:minmax(0,1fr) auto 192px}
-html .booth-round #orderChecklist{flex:2;justify-content:flex-start}
-html .on-order #orderChecklist :is(img,strong,small){display:none}
-html .booth-round #orderChecklist button{font-size:14px;min-height:34px;flex:1;justify-content:center;margin:0;padding:0 5px;white-space:nowrap}
 html[data-page=kiln] .kiln-room{mask-image:linear-gradient(black 44%,transparent 54%)}html[data-page=kiln] .kiln-caption{display:none}
 html[data-page=kiln] .kiln-desk{bottom:var(--foot);width:94%;right:3%;max-height:49dvh;padding:12px!important}
 html #preKilnPanel:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -941,19 +905,11 @@ html #resultPanel #shareBtn{padding:7px;margin:0;font-size:14px}
   html[data-page=kiln] #resultPanel .kiln-actions{display:flex;gap:5px}
   html[data-page=kiln] #resultPanel .kiln-actions>*{flex:1}
   html[data-page=kiln] #preKilnPanel .flex{font-size:12px}
-  html[data-page=glaze] #patternList .pattern-name{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  html[data-page=glaze] .category-tabs{gap:3px}
-  html[data-page=glaze] .category-tab{padding:4px 7px}
 }
 
 @media(max-width:760px) and (orientation:portrait) and (max-height:690px){
   html[data-page=index] #desk.customer .turntable canvas{height:18dvh}
   html[data-page=index] #desk.customer article p{display:none}
-  html[data-page=glaze] #patternPanel .category-tabs{margin-bottom:1px}
-  html[data-page=glaze] #patternList .pattern-item{padding:1px 0;gap:0}
-  html[data-page=glaze] #patternList .pattern-preview{height:25px}
-  html[data-page=glaze] #baseGrid .base-card{padding:2px}
-  html[data-page=glaze] #baseGrid .base-swatch{width:25px;height:25px}
   html[data-page=kiln] #firing #preKilnPanel{gap:3px}
   html[data-page=kiln] #preKilnPanel .flex{display:none}
 }
@@ -980,6 +936,106 @@ html #resultPanel #shareBtn{padding:7px;margin:0;font-size:14px}
   .touch-guide>div{display:flex;align-items:center;justify-content:space-between}
   #mobileFront{border:1px solid #b59977;font-size:13px;padding:7px 12px}
 }
+
+#mobileEra,#palettePager,#clearBand,.mobile-atlas {display:none}
+@media(max-width:760px) and (orientation:portrait){
+  html[data-page=glaze] {
+    --tray:clamp(152px,22dvh,186px);
+    --stage-top:calc(var(--head) + 43px);
+    --stage-bottom:calc(var(--foot) + var(--tray) + 57px);
+  }
+  html[data-page=glaze] .page-header{top:var(--head);height:38px;padding:0 10px;background:transparent;justify-content:flex-start;gap:12px}
+  html[data-page=glaze] .page-title,html[data-page=glaze] :is(.preview-hint,.panel-header,.band-selector-title,.band-indicator,.control-title,.current-band-status,.pattern-info-card,#applyBtn,.category-tabs,.band-check){display:none!important}
+  html[data-page=glaze] .page-header .back-btn{position:static;min-height:36px;padding:0 4px;font-size:14px}
+  html[data-page=glaze] .mobile-atlas{display:block;font-size:13px;color:#ffebc5;padding:8px}
+  html[data-page=glaze] .page-content{inset:var(--stage-top) 0 var(--stage-bottom);display:block;padding:0;overflow:visible}
+  html[data-page=glaze] .pottery-preview{width:100%;height:100%;min-height:0;overflow:hidden;padding:0}
+  html #pottery-canvas{display:block;width:100%;height:100%;touch-action:none}
+  html[data-page=glaze] :is(.left-panel,.control-panel){display:contents}
+  html[data-page=glaze] .control-panel .control-card{position:fixed;z-index:610;top:var(--head);right:10px;width:48vw;max-width:210px;padding:0 8px;height:38px;border-radius:8px;margin:0}
+  html .control-panel .opacity-control{display:flex;gap:6px;align-items:center;margin:0;height:100%}
+  html .opacity-header{gap:3px;white-space:nowrap;margin:0}
+  html .opacity-header span{font-size:11px}
+  html #opacitySlider{min-width:0;flex:1;margin:0;height:32px;background:linear-gradient(#886745,#886745) center/100% 4px no-repeat;border:0;box-shadow:none}
+  html[data-page=glaze] .booth-round .mobile-atlas,
+  html[data-page=glaze] body:not(.booth-round) #orderChecklist{display:none!important}
+  html[data-page=glaze] .booth-round .control-card:not(.pattern-info-card){right:94px;width:42vw}
+  html[data-page=glaze] .band-selector-card,html[data-page=glaze] .booth-round #orderChecklist{
+    position:fixed;top:calc((100dvh + var(--stage-top) - var(--stage-bottom)) / 2);right:8px;transform:translateY(-50%);
+    width:48px;min-width:0;max-height:calc(100dvh - var(--stage-top) - var(--stage-bottom));padding:3px;z-index:200;animation:none;
+    display:flex;flex-direction:column;gap:1px;overflow:visible;margin:0;border-radius:12px;background:#271d15ed
+  }
+  html #bandSelector{display:grid;flex:none;grid-template-rows:repeat(6,minmax(0,1fr));gap:1px;width:100%;height:clamp(180px,35dvh,268px);max-height:calc(100dvh - var(--stage-top) - var(--stage-bottom) - 10px);padding:0}
+  html #bandSelector .band-item,html[data-page=glaze] .booth-round #orderChecklist button{position:relative;display:flex;align-items:center;justify-content:center;width:100%;padding:0;min-height:0;height:100%!important;margin:0;font-size:13px;border:0;border-radius:8px;gap:0}
+  html[data-page=glaze] .booth-round #orderChecklist button{height:44px!important;flex:none}
+  html #bandSelector .band-name{font-size:12px;letter-spacing:0}
+  html #bandSelector .selected,html .booth-round #orderChecklist button.current{background:#944a31;color:#fff4da}
+  html #bandSelector .has-pattern::after{content:"";width:4px;height:4px;border-radius:50%;position:absolute;right:3px;background:#ffc86b}
+  html[data-page=glaze] .pattern-library-card{
+    position:fixed;bottom:calc(var(--foot) + 51px);left:9px;right:9px;height:var(--tray);padding:5px 6px;border-radius:12px;
+    width:auto;min-height:0;min-width:0;animation:none;background:linear-gradient(135deg,#30251ef7,#18130ff5)
+  }
+  html .pattern-library-card .layer-tabs{height:36px;display:flex;align-items:stretch;gap:2px;padding:0;margin:0 0 5px;flex:none;background:transparent;border:none}
+  html .layer-tabs .layer-tab{padding:0 3px;font-size:14px;min-width:46px;flex:1;white-space:nowrap;border-radius:7px}
+  html .layer-tab.active{background:#87432c;color:#fff0d7;box-shadow:inset 0 0 0 1px #d29366}
+  #mobileEra:not([hidden]){display:block;background:#382c20;color:#f1d69d;border:1px solid #816241;border-radius:6px;flex:1.6;min-width:76px;font:13px serif;padding:0 3px}
+  #palettePager:not([hidden]){display:flex;align-items:center;font:12px Georgia,serif;color:#f8deb1}
+  #palettePager button{width:34px;height:36px;color:#ffe9c6;font:24px/1 Georgia,serif}
+  #palettePager button:disabled{opacity:.32}
+  #palettePager span{min-width:30px;text-align:center}
+  html[data-page=glaze] :is(#patternList,#baseGrid){
+    grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));padding:0;gap:4px;
+    margin:0;min-height:0;overflow:visible;scrollbar-gutter:auto
+  }
+  html[data-page=glaze] .booth-round :is(#patternList,#baseGrid){grid-template-columns:repeat(3,minmax(0,1fr))}
+  html[data-page=glaze] :is(#patternList,#baseGrid) .off-page{display:none}
+  html[data-page=glaze] :is(#patternList .pattern-item,#baseGrid .base-card){min-height:0;min-width:0;gap:2px;padding:2px;align-items:center;justify-content:center;border-radius:7px}
+  html[data-page=glaze] #patternList .pattern-preview{height:calc(100% - 17px);min-height:0;width:100%;border-radius:3px;margin:0}
+  html[data-page=glaze] #baseGrid .base-swatch{width:clamp(21px,3.5dvh,33px);height:clamp(21px,3.5dvh,33px);margin:0}
+  html[data-page=glaze] :is(#baseGrid .base-name,#patternList .pattern-name){font-size:11px;line-height:14px;letter-spacing:0;margin:0;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  html[data-page=glaze] .page-footer{height:45px;bottom:var(--foot);display:flex;padding:0 9px;gap:6px}
+  html[data-page=glaze] .page-footer .btn{display:block;text-align:center;padding:11px 2px;flex:1;font-size:14px;white-space:nowrap;margin:0}
+  html[data-page=glaze] .page-footer a.btn{flex:1.5}
+  html[data-page=glaze] #clearBand{display:block}
+  html[data-page=glaze] .booth-round #clearBand{display:none}
+}
+@media(max-width:760px) and (orientation:portrait){
+  html[data-page=kiln] #firing{--kiln-space:calc(111px + 4 * clamp(32px,4.6dvh,40px));--chamber:calc(100dvh - var(--foot) - var(--kiln-space) + 16px)}
+  html[data-page=kiln] #firing[data-phase=done]{--chamber:calc(100dvh - var(--foot) - 205px)}
+  html[data-page=kiln][data-baidu] #firing[data-phase=done]{--chamber:calc(100dvh - var(--foot) - 170px)}
+  html[data-page=kiln] body.on-order #firing[data-phase=done]{--chamber:calc(100dvh - var(--foot) - 196px)}
+  html[data-page=kiln] #firing .kiln-room{background-size:153% var(--chamber);mask-image:linear-gradient(black calc(var(--chamber) - 50px),transparent var(--chamber))}
+  html[data-page=kiln] #firing .hearth{height:var(--chamber)}
+  html[data-page=kiln] #firing .kiln-desk{max-height:var(--kiln-space);inset:auto 9px var(--foot);width:auto;padding:10px!important;border-radius:8px}
+  html #firing #preKilnPanel:not([hidden]){gap:5px;grid-template-columns:1fr 1.4fr}
+  html #firing #preKilnPanel .flex{display:none}
+  html #firing #preKilnPanel fieldset{padding-left:60px}
+  html #firing #preKilnPanel fieldset button{padding:0;height:clamp(32px,4.6dvh,40px);font-size:13px;border-radius:5px}
+  html #firing #preKilnPanel legend{font-size:12px;top:50%;transform:translateY(-50%)}
+  html #firing #preKilnPanel #firingBase{font-size:13px;line-height:18px;padding:0}
+  html #firing #preKilnPanel :is(#fireBtn,.back-glaze){grid-row:6;line-height:20px;padding:9px 0}
+  html #firing #kilnHud:not([hidden]){display:grid;grid-template-columns:1fr auto;gap:7px 4px;align-items:center;padding:4px}
+  html #kilnHud :is(.eyebrow,.recipe){display:none}
+  html #kilnHud #stageText{font-size:21px;line-height:1.35;margin:0;letter-spacing:.04em}
+  html #kilnHud .reading{grid-area:1/2;font-size:15px;margin:0}
+  html #kilnHud #thermoValue{font-size:31px}
+  html #kilnHud :is(#stageNote,.kiln-track,.steps,button){grid-column:1/-1;margin:0}
+  html #kilnHud #stageNote{font-size:13px;line-height:1.55;color:#f0d8b9}
+  html #kilnHud .steps{margin-bottom:5px}
+  html #kilnHud button{padding:10px;font-size:15px}
+  html #firing #resultPanel:not([hidden]){display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:4px 8px}
+  html #resultPanel .eyebrow{display:none}
+  html #resultPanel>div.flex{grid-area:1/2;justify-content:flex-end}
+  html #resultPanel #glazeName{grid-area:1/1;font-size:19px;white-space:nowrap;letter-spacing:0}
+  html #resultPanel #glazeName i{width:18px;height:18px;margin-right:4px}
+  html #resultPanel :is(.recipe,.kiln-actions,#shareBtn){grid-column:1/-1}
+  html #resultPanel :is(.recipe,#glazeSubtitle,#glazeBook,#saveStatus,.kiln-actions){margin:0;line-height:1.45;font-size:12px}
+  html #resultPanel #glazeBook{grid-area:2/2;text-align:right;min-height:30px}
+  html #resultPanel #saveStatus{grid-column:1/-1}
+  html #resultPanel .kiln-actions{position:static}
+  html #resultPanel #shareBtn{line-height:20px}
+  html #resultPanel .kiln-actions>*{padding:9px 0}
+}
 </style></head>
 <body>
 
@@ -996,6 +1052,7 @@ html #resultPanel #shareBtn{padding:7px;margin:0;font-size:14px}
         返回
       </a>
       <h1 class="page-title">上釉</h1>
+      <a href="./index.html#book" class="mobile-atlas">图鉴</a>
     </header>
 
     <!-- 主内容 -->
@@ -1021,6 +1078,12 @@ html #resultPanel #shareBtn{padding:7px;margin:0;font-size:14px}
           <div class="layer-tabs">
             <button class="layer-tab active" data-layer="pattern">纹样</button>
             <button class="layer-tab" data-layer="base">底图</button>
+            <select id="mobileEra" aria-label="纹样朝代"></select>
+            <div id="palettePager">
+              <button type="button" aria-label="上一页" data-step="-1">‹</button>
+              <span aria-live="polite"></span>
+              <button type="button" aria-label="下一页" data-step="1">›</button>
+            </div>
           </div>
 
           <!-- 底图（整体釉色）面板 -->
@@ -1078,7 +1141,7 @@ html #resultPanel #shareBtn{padding:7px;margin:0;font-size:14px}
               <span class="opacity-label">透明度</span>
               <span class="opacity-value" id="opacityValue">70%</span>
             </div>
-            <input type="range" class="opacity-slider" id="opacitySlider" min="20" max="100" value="70">
+            <input type="range" class="opacity-slider" id="opacitySlider" aria-label="纹样透明度" min="20" max="100" value="70">
           </div>
           <div class="current-band-status">
             <div class="current-band-dot"></div>
@@ -1103,7 +1166,8 @@ html #resultPanel #shareBtn{padding:7px;margin:0;font-size:14px}
 
     <!-- 底部导航 -->
     <footer class="page-footer">
-      <button class="btn btn-secondary" id="cancelBtn">清除全部</button>
+      <button class="btn btn-secondary" id="clearBand" title="清除当前层纹样">清本层</button>
+      <button class="btn btn-secondary" id="cancelBtn" title="清除所有纹样">清除全部</button>
       <button class="btn btn-primary" id="applyBtn" style="margin-right: 8px;">应用纹样</button>
       <a href="./kiln.html" class="btn btn-primary" target="_top" style="background: linear-gradient(135deg, #FF4500 0%, #B8860B 100%); text-decoration: none; display: inline-block;">开窑</a>
     </footer>
